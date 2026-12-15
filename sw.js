@@ -1,4 +1,4 @@
-const CACHE = 'lsui-pwa-v1';
+const CACHE = 'lsui-pwa-v2';
 const CORE = [
   './',
   './index.html',

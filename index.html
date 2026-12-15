@@ -565,7 +565,7 @@ function quiz(){
   const ids=sess.ids;if(sess.i>=ids.length)return result();
   const q=Q[ids[sess.i]],a=sess.ans[q.id],picked=a?a.pick:undefined,rev=a!==undefined;
   let body;
-  if(q.img){
+  if(q.img&&!q.petunjuk){
     body=`<div class="opt-grid">${q.o.map((_,i)=>{let cl='opt-pill';if(rev){if(i===q.a)cl+=' ok';else if(i===picked)cl+=' bad'}
       return `<button class="${cl}" ${rev?'disabled':''} onclick="pick(${q.id},${i})">${'ABCDE'[i]}</button>`}).join('')}</div>`;
   }else{
@@ -574,13 +574,13 @@ function quiz(){
   }
   let fb='';
   if(rev){
-    const keyTxt=q.img?`<b>${'ABCDE'[q.a]}</b>`:`<b>${'ABCDE'[q.a]}.</b> ${esc(q.o[q.a])}`;
+    const keyTxt=(q.img&&!q.petunjuk)?`<b>${'ABCDE'[q.a]}</b>`:`<b>${'ABCDE'[q.a]}.</b> ${esc(q.o[q.a])}`;
     if(a.revealed)fb=`<p class="fb" style="color:var(--warn)">👁️ Pembahasan dibuka — Kunci jawaban: ${keyTxt}</p>${expBox(q)}`;
     else fb=`<p class="fb" style="color:${picked===q.a?'var(--ok)':'var(--bad)'}">${picked===q.a?'✅ Benar!':'❌ Salah — Kunci jawaban: '+keyTxt}</p>${expBox(q)}`;
   }
   const qBody=q.img?`<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" alt="Soal Matematika"></div>`:`<div class="q">${esc(q.s)}</div>`;
   return `<div class="card"><div class="bar"><i style="width:${sess.i/ids.length*100}%"></i></div>
-  <span class="tag">${sess.i+1}/${ids.length}</span><span class="tag">${esc(q.c)}</span><span class="tag">${esc(q.src)}</span>${q.p?'<span class="tag">📖 Ada Bacaan</span>':''}${q.img?'<span class="tag">🖼️ Screenshot Soal</span>':''}
+  <span class="tag">${sess.i+1}/${ids.length}</span><span class="tag">${esc(q.c)}</span><span class="tag">${esc(q.src)}</span>${q.p?'<span class="tag">📖 Ada Bacaan</span>':''}${q.img?'<span class="tag">🖼️ Screenshot Soal</span>':''}${q.petunjuk?`<span class="tag badge-ai">Petunjuk ${esc(q.petunjuk)}</span>`:''}
   ${passageBox(q)}${qBody}${body}${fb}
   <div class="row" style="margin-top:14px"><button class="p" ${rev?'':'disabled'} onclick="next()">${sess.i===ids.length-1?'Selesai':'Berikutnya'}</button>
   ${rev?'':`<button class="s" onclick="reveal(${q.id})">Lihat Pembahasan</button><button class="s" onclick="skip()">Lewati</button>`}
@@ -604,7 +604,7 @@ function result(){if(!sess.done){finish();sync()}
     const q=Q[id],a=sess.ans[id]||{};
     const isOk=!!a.ok;
     let body;
-    if(q.img){
+    if(q.img&&!q.petunjuk){
       body=`<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" alt="Soal"></div>
       <p class="mut" style="margin:6px 0 0">Pilihanmu: <b>${a.pick!=null?'ABCDE'[a.pick]:'—'}</b> · Kunci: <b>${'ABCDE'[q.a]}</b></p>`;
     }else{
@@ -615,7 +615,7 @@ function result(){if(!sess.done){finish();sync()}
         const mark=i===q.a?' (Kunci)':(a.pick===i?' (Pilihanmu)':'');
         return `<div class="${cl}"><b>${'ABCDE'[i]}.</b> ${esc(o)}${mark?'<span class="mut">'+mark+'</span>':''}</div>`;
       }).join('');
-      body=`<div class="q" style="font-size:15px">${esc(q.s)}</div>${opts}`;
+      body=(q.img?`<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" alt="Soal"></div>`:`<div class="q" style="font-size:15px">${esc(q.s)}</div>`)+opts;
     }
     return `<details class="rev" ${isOk?'':'open'}><summary><span>${isOk?'✅':'❌'}</span><b>#${idx+1}</b><span class="tag">${esc(q.c)}</span><span class="mut" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.s)}</span></summary>
     ${passageBox(q)}${body}${expBox(q)}</details>`;
@@ -633,12 +633,12 @@ function renderBankList(){
   const pager=`<div class="row" style="justify-content:space-between;margin:10px 0"><span class="mut">Menampilkan ${list.length?bankState.page*per+1:0}–${Math.min(list.length,(bankState.page+1)*per)} dari ${list.length} soal (Hal ${bankState.page+1}/${pages})</span>
   <div class="row"><button class="s" ${bankState.page<=0?'disabled':''} onclick="bankState.page--;renderBankList()">◀ Sebelumnya</button><button class="s" ${bankState.page>=pages-1?'disabled':''} onclick="bankState.page++;renderBankList()">Berikutnya ▶</button></div></div>`;
   const cards=slice.map(q=>{
-    const content=q.img
+    const content=(q.img&&!q.petunjuk)
       ? `<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" loading="lazy" alt="Soal"></div>`
-      : `<div class="q" style="font-size:15px">${esc(q.s)}</div>${q.o.map((o,i)=>`<div class="opt-static"><b>${'ABCDE'[i]}.</b> ${esc(o)}</div>`).join('')}`;
-    const keyLine=q.img?`<b>${'ABCDE'[q.a]}</b>`:`<b>${'ABCDE'[q.a]}.</b> ${esc(q.o[q.a])}`;
+      : (q.img?`<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" loading="lazy" alt="Soal"></div>`:`<div class="q" style="font-size:15px">${esc(q.s)}</div>`)+q.o.map((o,i)=>`<div class="opt-static"><b>${'ABCDE'[i]}.</b> ${esc(o)}</div>`).join('');
+    const keyLine=(q.img&&!q.petunjuk)?`<b>${'ABCDE'[q.a]}</b>`:`<b>${'ABCDE'[q.a]}.</b> ${esc(q.o[q.a])}`;
     return `<div class="card">
-    <div><span class="tag">#${q.id+1}</span><span class="tag">${esc(q.c)}</span><span class="tag">${esc(q.src)}</span><span class="tag ${q.official?'badge-ok':'badge-ai'}">${q.official?'Kunci Resmi':'Analisis AI'}</span>${q.p?'<span class="tag">📖 Ada Bacaan</span>':''}${q.img?'<span class="tag">🖼️ Screenshot Soal</span>':''}</div>
+    <div><span class="tag">#${q.id+1}</span><span class="tag">${esc(q.c)}</span><span class="tag">${esc(q.src)}</span><span class="tag ${q.official?'badge-ok':'badge-ai'}">${q.official?'Kunci Resmi':'Analisis AI'}</span>${q.p?'<span class="tag">📖 Ada Bacaan</span>':''}${q.img?'<span class="tag">🖼️ Screenshot Soal</span>':''}${q.petunjuk?`<span class="tag badge-ai">Petunjuk ${esc(q.petunjuk)}</span>`:''}</div>
     ${passageBox(q)}${content}
     <details class="bank-exp"><summary>Lihat Kunci &amp; Pembahasan</summary>
     <p class="fb" style="color:var(--ok);margin:8px 0">Kunci Jawaban: ${keyLine}</p>${expBox(q)}</details>
