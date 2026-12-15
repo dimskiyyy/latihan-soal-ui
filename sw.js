@@ -1,4 +1,4 @@
-const CACHE = 'lsui-pwa-v2';
+const CACHE = 'lsui-pwa-v3';
 const CORE = [
   './',
   './index.html',
@@ -6,6 +6,9 @@ const CORE = [
   './materials.js',
   './manifest.json',
   './apple-touch-icon.png',
+  './katex/katex.min.css',
+  './katex/katex.min.js',
+  './katex/auto-render.min.js',
 ];
 
 self.addEventListener('install', (e) => {
@@ -28,7 +31,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  if (/\/img\/q_\d+\.png$/.test(url.pathname)) {
+  if (/\/img\/q_\d+\.png$/.test(url.pathname) || /\/katex\/fonts\/.+\.woff2$/.test(url.pathname)) {
     e.respondWith(
       caches.match(e.request).then((hit) => {
         if (hit) return hit;
