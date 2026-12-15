@@ -1,0 +1,745 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Latihan UI">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<title>Latihan Soal UI</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--tx:#e2e8f0;--mut:#94a3b8;--ac:#6366f1;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;background:var(--bg);color:var(--tx);height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+header{padding:calc(12px + env(safe-area-inset-top)) 16px 10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+body.electron header{-webkit-app-region:drag;padding:14px 20px 6px 90px}
+header h1{font-size:16px;margin:0;flex:1;white-space:nowrap}
+.hdr-right{display:flex;align-items:center;gap:8px;-webkit-app-region:no-drag}
+.sync-pill{display:inline-flex;align-items:center;gap:5px;background:var(--card);color:var(--tx);font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid var(--card2);white-space:nowrap}
+.qr-btn{background:var(--card2);color:var(--tx);border:0;padding:6px 11px;border-radius:99px;font-size:12px;cursor:pointer;white-space:nowrap}
+nav{-webkit-app-region:no-drag;display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--mut);border:0;padding:8px 14px;border-radius:8px;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+nav button.on{background:var(--card);color:var(--tx)}
+nav button .ni{display:none}
+main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:20px 28px 40px;max-width:880px;width:100%;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:20px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.stat{background:var(--card2);border-radius:12px;padding:14px}.stat b{font-size:26px;display:block}.stat span{color:var(--mut);font-size:12px}
+button.p{background:var(--ac);color:#fff;border:0;padding:11px 20px;border-radius:10px;font-size:15px;cursor:pointer}
+button.p:disabled{opacity:.5;cursor:default}button.s{background:var(--card2);color:var(--tx);border:0;padding:9px 16px;border-radius:10px;cursor:pointer}
+button.s:disabled{opacity:.5;cursor:default}
+.opt{display:block;width:100%;text-align:left;background:var(--card2);color:var(--tx);border:2px solid transparent;border-radius:10px;padding:12px 14px;margin:8px 0;font-size:15px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ac)}.opt.sel{border-color:var(--ac)}.opt.ok{border-color:var(--ok);background:#14532d66}.opt.bad{border-color:var(--bad);background:#7f1d1d66}
+.opt-static{padding:9px 12px;border-radius:8px;background:var(--card2);margin:6px 0;font-size:14px;border:1px solid transparent}
+.opt-static.ok{border-color:var(--ok);background:#14532d55}.opt-static.bad{border-color:var(--bad);background:#7f1d1d55}
+.qimg-wrap{background:#fff;border-radius:10px;padding:10px;margin:10px 0 14px;text-align:center;overflow-x:auto}
+.qimg{max-width:100%;height:auto;display:block;margin:0 auto;border-radius:4px}
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:10px;margin:10px 0}
+.opt-pill{background:var(--card2);color:var(--tx);border:2px solid transparent;border-radius:10px;padding:13px 0;font-size:17px;font-weight:700;text-align:center;cursor:pointer}
+.opt-pill:hover:not(:disabled){border-color:var(--ac)}.opt-pill.ok{border-color:var(--ok);background:#14532d66}.opt-pill.bad{border-color:var(--bad);background:#7f1d1d66}
+.q{font-size:17px;line-height:1.55;margin:10px 0 14px;white-space:pre-wrap}
+.tag{display:inline-block;background:var(--card2);color:var(--mut);font-size:12px;padding:3px 9px;border-radius:99px;margin:0 6px 4px 0}
+.badge-ok{background:#14532d88;color:#86efac}
+.badge-ai{background:#312e8199;color:#a5b4fc}
+.passage{background:#0b1222;border:1px solid #334155;border-radius:10px;padding:14px 16px;margin:10px 0 14px}
+.passage-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:#93c5fd;margin-bottom:8px}
+.passage-head button{background:var(--card2);color:var(--tx);border:0;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer}
+.passage-body{font-size:14.5px;line-height:1.7;white-space:pre-wrap;color:#cbd5e1;max-height:280px;overflow-y:auto}
+.passage.expanded .passage-body{max-height:none}
+.exp{background:#0f172a88;border-left:4px solid var(--ac);border-radius:0 10px 10px 0;padding:14px 16px;margin-top:14px}
+.exp-head{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-bottom:8px;color:#c7d2fe}
+.exp-body{font-size:14px;line-height:1.65;white-space:pre-wrap;color:var(--tx)}
+.fb{margin:12px 0 0;font-size:15px;font-weight:600}
+.bar{height:6px;background:var(--card2);border-radius:9px;overflow:hidden;margin-bottom:14px}.bar i{display:block;height:100%;background:var(--ac)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:12px}.cal div{padding:8px 0;border-radius:8px;background:var(--card2);color:var(--mut)}
+.cal .in{background:var(--ok);color:#052e16;font-weight:700}.cal .today{outline:2px solid var(--ac)}.cal .h{background:none}
+select,input[type=search],input[type=password],input[type=url]{background:var(--card2);color:var(--tx);border:0;padding:9px 12px;border-radius:8px;font-size:14px}
+input[type=search],input[type=password],input[type=url]{flex:1;min-width:200px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;text-align:left;border-bottom:1px solid var(--card2)}.mut{color:var(--mut)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+details.rev{background:var(--card);border-radius:14px;padding:14px 18px;margin-bottom:12px;border:1px solid var(--card2)}
+details.rev summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center;font-size:14px}
+details.rev summary::-webkit-details-marker{display:none}
+details.rev[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--card2)}
+details.bank-exp{margin-top:10px}
+details.bank-exp summary{cursor:pointer;color:#a5b4fc;font-size:14px;font-weight:600;padding:6px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--card2);color:var(--mut);border:1px solid transparent;padding:6px 12px;border-radius:99px;font-size:13px;cursor:pointer}
+.chip.on{background:#312e8199;color:#c7d2fe;border-color:var(--ac)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.mcard{background:var(--card);border:1px solid var(--card2);border-radius:14px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:border-color .15s}
+.mcard:hover{border-color:var(--ac)}
+.mcard.learned{border-left:4px solid var(--ok)}
+.mcard h3{margin:0;font-size:16px;line-height:1.35}
+.sec{background:var(--card2);border-radius:12px;padding:16px;margin-bottom:14px}
+.sec h3{margin:0 0 10px;font-size:16px;color:#c7d2fe}
+.pts{margin:0;padding-left:20px;line-height:1.65;font-size:14.5px}
+.pts li{margin-bottom:6px}
+.mtable{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px;background:#0f172a80;border-radius:8px;overflow:hidden}
+.mtable th,.mtable td{padding:8px 10px;border-bottom:1px solid #334155;text-align:left}
+.mtable th{background:#1e293b;color:#c7d2fe}
+.exbox{background:#0b1222;border-left:3px solid #38bdf8;border-radius:0 8px 8px 0;padding:12px 14px;margin-top:12px;font-size:14px;line-height:1.6;white-space:pre-wrap}
+.tipbox{background:#14532d33;border:1px solid #166534;border-radius:12px;padding:14px 16px;margin-top:14px}
+.tipbox h4{margin:0 0 8px;color:#86efac;font-size:15px}
+.qr-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.qr-box{background:#fff;padding:10px;border-radius:12px;width:184px;height:184px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.qr-box svg{width:100%;height:100%;display:block}
+.url-box{background:var(--card2);padding:8px 12px;border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all;margin:8px 0}
+@media (max-width:720px){
+  header{padding:calc(10px + env(safe-area-inset-top)) 14px 8px 14px}
+  header h1{font-size:15px}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#131c2e;border-top:1px solid var(--card2);padding:6px 4px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);gap:2px;z-index:50}
+  nav button{flex-direction:column;justify-content:center;padding:6px 2px;font-size:10.5px;min-height:46px;gap:2px;border-radius:8px}
+  nav button .ni{display:block;font-size:16px;line-height:1}
+  main{padding:14px 14px calc(86px + env(safe-area-inset-bottom))}
+  .card{padding:15px}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .mgrid{grid-template-columns:1fr}
+  select,input[type=search],input[type=password],input[type=url]{font-size:16px;min-height:44px}
+  button.p,button.s,.opt,.opt-pill{min-height:44px}
+  .qr-wrap{flex-direction:column;align-items:flex-start}
+}
+</style></head><body>
+<header><h1>📚 Latihan Soal UI</h1><div class="hdr-right" id="hdrSync"></div><nav id="nav"></nav></header><main id="m"></main>
+<script src="questions.js"></script>
+<script src="materials.js"></script>
+<script>
+if(navigator.userAgent.includes('Electron'))document.body.classList.add('electron');
+const Q=window.QUESTIONS, M=window.MATERIALS||[], KEY='lsui.v3', PREV_KEYS=['lsui.v2','lsui.v1'], CLOUD_KEY='lsui.cloud.v1', GIST_FILE='latihan-soal-ui-progress.json';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function normState(s){
+  s=s&&typeof s==='object'?s:{};
+  return {
+    checkins:Array.isArray(s.checkins)?s.checkins:[],
+    days:s.days&&typeof s.days==='object'&&!Array.isArray(s.days)?s.days:{},
+    answered:s.answered&&typeof s.answered==='object'&&!Array.isArray(s.answered)?s.answered:{},
+    history:Array.isArray(s.history)?s.history:[],
+    readMaterials:s.readMaterials&&typeof s.readMaterials==='object'&&!Array.isArray(s.readMaterials)?s.readMaterials:{},
+    updatedAt:typeof s.updatedAt==='number'?s.updatedAt:0,
+    resetAt:typeof s.resetAt==='number'?s.resetAt:0
+  };
+}
+function loadState(){
+  const cur=localStorage.getItem(KEY);
+  if(cur)return normState(JSON.parse(cur));
+  for(const pk of PREV_KEYS){
+    const old=localStorage.getItem(pk);
+    if(old){
+      try{
+        const o=JSON.parse(old);
+        const migrated=normState({checkins:o.checkins,history:o.history,readMaterials:o.readMaterials,updatedAt:Date.now()});
+        localStorage.setItem(KEY,JSON.stringify(migrated));
+        return migrated;
+      }catch(e){}
+    }
+  }
+  return normState({});
+}
+function loadCloud(){
+  try{return JSON.parse(localStorage.getItem(CLOUD_KEY)||'null')||{token:'',gistId:'',pagesUrl:'',lastSync:0};}
+  catch(e){return {token:'',gistId:'',pagesUrl:'',lastSync:0};}
+}
+const saveCloud=()=>localStorage.setItem(CLOUD_KEY,JSON.stringify(CLOUD));
+let S=loadState(), CLOUD=loadCloud();
+const CLIENT_ID=Math.random().toString(36).slice(2)+Date.now().toString(36);
+let hasLocalServer=false,syncStatus='local',cloudStatus=CLOUD.token?'connecting':'idle',cloudErr='',pairQrSvg='';
+let serverRev=0,netInfo=null,selectedUrlIdx=0,es=null,pushChain=Promise.resolve(),cloudTimer=null,cloudBusy=false;
+function mergeStates(a,b){
+  a=normState(a);b=normState(b);
+  if((b.resetAt||0)>(a.updatedAt||0)&&(b.resetAt||0)>=(a.resetAt||0))return normState({...b,resetAt:b.resetAt,updatedAt:Math.max(b.updatedAt,b.resetAt)});
+  if((a.resetAt||0)>(b.updatedAt||0)&&(a.resetAt||0)>=(b.resetAt||0))return normState({...a,resetAt:a.resetAt,updatedAt:Math.max(a.updatedAt,a.resetAt)});
+  const checkins=[...new Set([...a.checkins,...b.checkins])].sort();
+  const readMaterials={...a.readMaterials,...b.readMaterials};
+  const answered={};
+  for(const k of new Set([...Object.keys(a.answered),...Object.keys(b.answered)])){
+    answered[k]=Math.max(a.answered[k]||0,b.answered[k]||0);
+  }
+  const days={};
+  for(const d of new Set([...Object.keys(a.days),...Object.keys(b.days)])){
+    const da=a.days[d],db=b.days[d];
+    if(!da){days[d]=db;continue;}
+    if(!db){days[d]=da;continue;}
+    if(JSON.stringify(da.ids)===JSON.stringify(db.ids)){
+      const ans=(a.updatedAt||0)>=(b.updatedAt||0)?{...db.ans,...da.ans}:{...da.ans,...db.ans};
+      days[d]={ids:da.ids,ans,done:!!(da.done||db.done)};
+    }else{
+      const ca=Object.keys(da.ans||{}).length,cb=Object.keys(db.ans||{}).length;
+      days[d]=ca>cb||(ca===cb&&(a.updatedAt||0)>=(b.updatedAt||0))?da:db;
+    }
+  }
+  const hMap=new Map();
+  for(const x of [...a.history,...b.history]){
+    const k=`${x.date}|${x.mode}|${x.ok}|${x.total}|${x.ts||''}`;
+    if(!hMap.has(k))hMap.set(k,x);
+  }
+  return {
+    checkins,days,answered,history:[...hMap.values()],readMaterials,
+    updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0),
+    resetAt:Math.max(a.resetAt||0,b.resetAt||0)
+  };
+}
+function canonicalState(s){
+  const n=normState(s);
+  return JSON.stringify({checkins:n.checkins,days:n.days,answered:n.answered,history:n.history,readMaterials:n.readMaterials,resetAt:n.resetAt});
+}
+function applyMergedState(next){
+  S=normState(next);
+  localStorage.setItem(KEY,JSON.stringify(S));
+  if(view==='daily')startDaily();
+}
+function pushLocalState(){
+  if(!hasLocalServer)return;
+  const payload={state:S,sender:CLIENT_ID};
+  pushChain=pushChain.then(()=>fetch('/api/state',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+  }).then(r=>r.json()).then(d=>{
+    if(d&&d.ok){serverRev=d.rev;syncStatus='synced';renderHdr();}
+  }).catch(()=>{syncStatus='offline';renderHdr();}));
+}
+function scheduleCloudSync(){
+  if(!CLOUD.token)return;
+  clearTimeout(cloudTimer);
+  cloudTimer=setTimeout(()=>cloudSync({pushOnly:false}),1200);
+}
+const save=()=>{
+  S.updatedAt=Date.now();
+  localStorage.setItem(KEY,JSON.stringify(S));
+  pushLocalState();
+  scheduleCloudSync();
+};
+async function ghFetch(path,opts={}){
+  const r=await fetch('https://api.github.com'+path,{
+    ...opts,
+    cache:'no-store',
+    headers:{
+      'Accept':'application/vnd.github+json',
+      'Authorization':'Bearer '+CLOUD.token,
+      ...(opts.body?{'Content-Type':'application/json'}:{}),
+      ...(opts.headers||{})
+    }
+  });
+  if(!r.ok){
+    const err=new Error('GitHub HTTP '+r.status);
+    err.status=r.status;
+    throw err;
+  }
+  return r.json();
+}
+async function ensureGist(){
+  if(CLOUD.gistId)return CLOUD.gistId;
+  const list=await ghFetch('/gists?per_page=100');
+  const found=list.find(g=>g.files&&g.files[GIST_FILE]);
+  if(found){CLOUD.gistId=found.id;saveCloud();return found.id;}
+  const created=await ghFetch('/gists',{
+    method:'POST',
+    body:JSON.stringify({description:'Latihan Soal UI - Progress Sync',public:false,files:{[GIST_FILE]:{content:JSON.stringify(S)}}})
+  });
+  CLOUD.gistId=created.id;saveCloud();return created.id;
+}
+async function cloudSync({pushOnly=false}={}){
+  if(!CLOUD.token||cloudBusy)return;
+  cloudBusy=true;cloudStatus='syncing';cloudErr='';renderHdr();
+  try{
+    const gid=await ensureGist();
+    const g=await ghFetch('/gists/'+gid);
+    const raw=g.files&&g.files[GIST_FILE]?g.files[GIST_FILE].content:'';
+    const remote=raw?normState(JSON.parse(raw)):normState({});
+    const merged=pushOnly?normState(S):mergeStates(S,remote);
+    const localChanged=canonicalState(merged)!==canonicalState(S);
+    const remoteChanged=pushOnly||canonicalState(merged)!==canonicalState(remote);
+    if(localChanged){
+      applyMergedState(merged);
+      pushLocalState();
+    }
+    if(remoteChanged){
+      await ghFetch('/gists/'+gid,{method:'PATCH',body:JSON.stringify({files:{[GIST_FILE]:{content:JSON.stringify(merged)}}})});
+    }
+    CLOUD.lastSync=Date.now();saveCloud();
+    cloudStatus='synced';
+  }catch(e){
+    if(e.status===401||e.status===403){cloudStatus='error';cloudErr='Token tidak valid atau tidak punya izin gist.';}
+    else if(e.status===404){CLOUD.gistId='';saveCloud();cloudStatus='error';cloudErr='Gist tidak ditemukan; coba sinkronkan lagi.';}
+    else if(!navigator.onLine){cloudStatus='offline';cloudErr='Offline (progres tersimpan lokal).';}
+    else{cloudStatus='error';cloudErr=e.message||'Gagal sinkronisasi.';}
+  }finally{
+    cloudBusy=false;
+    render();
+  }
+}
+function checkPairingHash(){
+  if(!location.hash||!location.hash.startsWith('#sync='))return;
+  try{
+    const b64=decodeURIComponent(location.hash.slice(6));
+    const json=decodeURIComponent(escape(atob(b64)));
+    const p=JSON.parse(json);
+    if(p&&p.t){
+      CLOUD={token:p.t,gistId:p.g||'',pagesUrl:p.u||'',lastSync:0};
+      saveCloud();
+      cloudStatus='connecting';
+    }
+  }catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+}
+async function pullLocalState(forceRender){
+  if(!hasLocalServer)return;
+  try{
+    const r=await fetch('/api/state',{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const st=await r.json();
+    const hasLocal=S.checkins.length||S.history.length||Object.keys(S.days).length||Object.keys(S.readMaterials).length;
+    if((st.rev||0)===0&&!st.checkins.length&&!st.history.length&&hasLocal){
+      pushLocalState();
+    }else if((st.rev||0)>=serverRev){
+      serverRev=st.rev||serverRev;
+      const merged=mergeStates(S,st);
+      if(canonicalState(merged)!==canonicalState(S))applyMergedState(merged);
+    }
+    syncStatus='synced';
+  }catch(e){
+    syncStatus='offline';
+  }
+  if(forceRender)render(); else renderHdr();
+}
+function connectSSE(){
+  if(!hasLocalServer)return;
+  if(es){try{es.close()}catch(e){}}
+  try{
+    es=new EventSource('/api/events');
+    es.onopen=()=>{syncStatus='synced';renderHdr();};
+    es.addEventListener('state',ev=>{
+      try{
+        const msg=JSON.parse(ev.data);
+        if(msg.sender!==CLIENT_ID&&(msg.rev||0)>serverRev){
+          serverRev=msg.rev||serverRev;
+          applyMergedState(mergeStates(S,msg));
+          syncStatus='synced';
+          scheduleCloudSync();
+          render();
+        }
+      }catch(e){}
+    });
+    es.addEventListener('clients',ev=>{
+      try{
+        const msg=JSON.parse(ev.data);
+        if(netInfo){netInfo.clients=msg.clients;netInfo.mobileClients=msg.mobileClients;if(view==='home')render();else renderHdr();}
+      }catch(e){}
+    });
+    es.onerror=()=>{syncStatus='offline';renderHdr();};
+  }catch(e){}
+}
+async function initSync(){
+  checkPairingHash();
+  try{
+    const r=await fetch('/api/info',{cache:'no-store'});
+    if(r.ok&&(r.headers.get('content-type')||'').includes('json')){
+      hasLocalServer=true;
+      netInfo=await r.json();
+      await pullLocalState(false);
+      connectSSE();
+      if(netInfo.isLocal&&!CLOUD.token){
+        try{
+          const br=await fetch('/api/cloud-bootstrap',{cache:'no-store'});
+          const bd=br.ok?await br.json():null;
+          if(bd&&bd.ok&&bd.config&&bd.config.token){
+            CLOUD={token:bd.config.token,gistId:bd.config.gistId||'',pagesUrl:bd.config.pagesUrl||'',lastSync:0};
+            saveCloud();
+            cloudStatus='connecting';
+          }
+        }catch(e){}
+      }
+    }
+  }catch(e){hasLocalServer=false;}
+  if(CLOUD.token){
+    await cloudSync({pushOnly:false});
+    if(hasLocalServer&&netInfo&&netInfo.isLocal&&CLOUD.pagesUrl&&!pairQrSvg){
+      const pu=buildPairingUrl();
+      if(pu){
+        try{
+          const qr=await fetch('/api/qr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:pu})});
+          const qd=await qr.json();
+          if(qd&&qd.ok){pairQrSvg=qd.qrSvg;render();}
+        }catch(e){}
+      }
+    }
+  }else render();
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden){
+      if(hasLocalServer){pullLocalState(true);if(!es||es.readyState===2)connectSSE();}
+      if(CLOUD.token)cloudSync({pushOnly:false});
+    }
+  });
+  window.addEventListener('focus',()=>{
+    if(hasLocalServer){pullLocalState(true);if(!es||es.readyState===2)connectSSE();}
+    if(CLOUD.token)cloudSync({pushOnly:false});
+  });
+  window.addEventListener('online',()=>{if(CLOUD.token)cloudSync({pushOnly:false});});
+}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ds(new Date());
+function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+ return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
+function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const cats=()=>[...new Set(Q.map(q=>q.c))];
+function genDaily(day){
+  const r=rng('lsui'+day), by={};
+  cats().forEach(c=>by[c]=shuffle(Q.filter(q=>q.c===c).map(q=>q.id),r)
+     .sort((a,b)=>(S.answered[a]?1:0)-(S.answered[b]?1:0)));
+  let pool=shuffle(cats(),r),pick=[],i=0;
+  while(pick.length<10){const c=pool[i%pool.length];i++;const id=by[c].shift();if(id!==undefined)pick.push(id);if(i>500)break}
+  return shuffle(pick,r);
+}
+function streak(){let n=0,d=new Date();if(!S.checkins.includes(ds(d)))d.setDate(d.getDate()-1);
+ while(S.checkins.includes(ds(d))){n++;d.setDate(d.getDate()-1)}return n}
+function bestStreak(){const a=[...S.checkins].sort();let b=0,c=0,p=null;for(const x of a){c=p&&(new Date(x)-new Date(p))/864e5===1?c+1:1;b=Math.max(b,c);p=x}return b}
+let view='home',sess=null,bankState={c:'*',q:'',page:0},learnState={group:'*',q:'',activeId:null};
+const tabs=[
+  ['home','Beranda','🏠'],
+  ['daily','Harian','🔥'],
+  ['learn','Materi','📖'],
+  ['practice','Latihan','✏️'],
+  ['bank','Bank','🗂️'],
+  ['stats','Stat','📊']
+];
+function nav(){$('#nav').innerHTML=tabs.map(([k,l,ic])=>`<button class="${view===k?'on':''}" onclick="go('${k}')"><span class="ni">${ic}</span><span>${l}</span></button>`).join('')}
+function renderHdr(){
+  let dot='📱 Mode Lokal';
+  if(CLOUD.token){
+    dot=cloudStatus==='synced'?'☁️ Tersinkron':(cloudStatus==='syncing'||cloudStatus==='connecting'?'☁️ Menyinkron…':(cloudStatus==='offline'?'📴 Offline':'☁️ Gagal'));
+  }else if(hasLocalServer){
+    dot=syncStatus==='synced'?'🟢 Wi-Fi Tersinkron':(syncStatus==='connecting'?'🟡 Menyambung':'🔴 Wi-Fi Offline');
+  }
+  const qrBtn=netInfo&&netInfo.isLocal?`<button class="qr-btn" onclick="go('home');setTimeout(()=>{const el=$('#qrCard');if(el)el.scrollIntoView({behavior:'smooth'});},40)">📱 Sambung iPhone${netInfo.mobileClients?` (${netInfo.mobileClients})`:''}</button>`:'';
+  $('#hdrSync').innerHTML=`${qrBtn}<span class="sync-pill">${dot}</span>`;
+}
+function copyText(txt,btnId,origLabel){
+  navigator.clipboard?.writeText(txt).then(()=>{const b=$(btnId);if(b){b.textContent='✅ Disalin';setTimeout(()=>b.textContent=origLabel,1500);}}).catch(()=>{});
+}
+function buildPairingUrl(){
+  const base=(CLOUD.pagesUrl||(!hasLocalServer?location.href.split('#')[0]:'')).trim();
+  if(!base||!CLOUD.token)return '';
+  const payload=btoa(unescape(encodeURIComponent(JSON.stringify({t:CLOUD.token,g:CLOUD.gistId,u:base}))));
+  return base.split('#')[0]+'#sync='+encodeURIComponent(payload);
+}
+async function connectCloud(){
+  const token=($('#ghToken')?.value||'').trim();
+  const pagesUrl=($('#ghPagesUrl')?.value||'').trim();
+  if(!token){alert('Masukkan GitHub Personal Access Token (scope gist) terlebih dahulu.');return;}
+  CLOUD={token,gistId:'',pagesUrl,lastSync:0};
+  saveCloud();pairQrSvg='';
+  await cloudSync({pushOnly:false});
+}
+function disconnectCloud(){
+  if(!confirm('Putuskan sinkronisasi GitHub Gist dari perangkat ini? Progres lokal tetap aman.'))return;
+  CLOUD={token:'',gistId:'',pagesUrl:CLOUD.pagesUrl||'',lastSync:0};
+  saveCloud();cloudStatus='idle';cloudErr='';pairQrSvg='';
+  if(hasLocalServer&&netInfo&&netInfo.isLocal){
+    fetch('/api/cloud-bootstrap',{method:'DELETE'}).catch(()=>{});
+  }
+  render();
+}
+async function makePairQr(){
+  const inputUrl=($('#ghPagesUrlEdit')?.value||CLOUD.pagesUrl||'').trim();
+  if(inputUrl!==CLOUD.pagesUrl){CLOUD.pagesUrl=inputUrl;saveCloud();}
+  const url=buildPairingUrl();
+  if(!url){alert('Masukkan URL GitHub Pages terlebih dahulu (contoh: https://username.github.io/latihan-soal-ui/).');return;}
+  if(hasLocalServer){
+    try{
+      const r=await fetch('/api/qr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+      const d=await r.json();
+      if(d&&d.ok){pairQrSvg=d.qrSvg;render();return;}
+    }catch(e){}
+  }
+  copyText(url,'#copyPairBtn','Salin Link Pairing');
+}
+function go(v){view=v;if(v==='daily')startDaily();else if(v==='practice')sess=null;else if(v==='learn'&&learnState.activeId&&!M.find(x=>x.id===learnState.activeId))learnState.activeId=null;render()}
+function checkin(){const t=today();if(!S.checkins.includes(t)){S.checkins.push(t);save()}render()}
+function expBox(q){
+  return `<div class="exp"><div class="exp-head">💡 Analisis &amp; Langkah Jawaban <span class="tag ${q.official?'badge-ok':'badge-ai'}" style="margin:0">${q.official?'Kunci Resmi':'Analisis AI'}</span></div><div class="exp-body">${esc(q.e)}</div></div>`;
+}
+function togglePassage(btn){
+  const box=btn.closest('.passage');
+  const exp=box.classList.toggle('expanded');
+  btn.textContent=exp?'Ringkas':'Perluas';
+}
+function passageBox(q){
+  if(!q.p)return '';
+  return `<div class="passage"><div class="passage-head"><span>📖 Bacaan / Informasi Soal</span><button type="button" onclick="togglePassage(this)">Perluas</button></div><div class="passage-body">${esc(q.p)}</div></div>`;
+}
+function home(){
+  const t=today(),done=S.checkins.includes(t),d=S.days[t];
+  const now=new Date(),y=now.getFullYear(),mo=now.getMonth(),first=new Date(y,mo,1).getDay(),dim=new Date(y,mo+1,0).getDate();
+  let cal=['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(x=>`<div class="h">${x}</div>`).join('')+'<div class="h"></div>'.repeat(first);
+  for(let i=1;i<=dim;i++){const k=`${y}-${pad(mo+1)}-${pad(i)}`;cal+=`<div class="${S.checkins.includes(k)?'in':''} ${k===t?'today':''}">${i}</div>`}
+  let cloudCard='';
+  if(!CLOUD.token){
+    cloudCard=`<div class="card"><h3 style="margin-top:0">☁️ Sinkronisasi Cloud (GitHub Gist)</h3>
+    <p class="mut" style="font-size:13.5px;line-height:1.55;margin-top:0">Sinkronkan progres antara Mac &amp; iPhone dari mana saja (Wi-Fi maupun paket data) lewat Gist privat GitHub milikmu. Buat Personal Access Token (classic) dengan centang <b>gist</b> saja di <code>github.com/settings/tokens</code>.</p>
+    <div class="row" style="margin-bottom:8px"><input type="password" id="ghToken" placeholder="Tempel GitHub Token (scope: gist)"></div>
+    <div class="row"><input type="url" id="ghPagesUrl" placeholder="URL GitHub Pages (opsional, mis. https://user.github.io/latihan-soal-ui/)" value="${esc(CLOUD.pagesUrl||(!hasLocalServer?location.href.split('#')[0]:''))}"><button class="p" onclick="connectCloud()">Hubungkan Cloud Sync</button></div>
+    ${cloudErr?`<p style="color:var(--bad);font-size:13px;margin:8px 0 0">${esc(cloudErr)}</p>`:''}</div>`;
+  }else{
+    const ls=CLOUD.lastSync?new Date(CLOUD.lastSync).toLocaleTimeString('id-ID'):'—';
+    const gidShort=CLOUD.gistId?CLOUD.gistId.slice(0,8)+'…':'(membuat…)';
+    const pairUrl=buildPairingUrl();
+    cloudCard=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div><h3 style="margin:0">☁️ Sinkronisasi Cloud (GitHub Gist)</h3><div class="mut" style="font-size:13px;margin-top:4px">Status: <b>${cloudStatus==='synced'?'Terhubung':'Menyinkronkan / '+cloudStatus}</b> · Gist <code>${esc(gidShort)}</code> · Terakhir: ${esc(ls)}</div></div>
+      <div class="row"><button class="s" onclick="cloudSync({pushOnly:false})">↻ Sinkronkan</button><button class="s" onclick="disconnectCloud()">Putuskan</button></div>
+    </div>
+    ${cloudErr?`<p style="color:var(--warn);font-size:13px;margin:0 0 10px">${esc(cloudErr)}</p>`:''}
+    <div class="row"><input type="url" id="ghPagesUrlEdit" placeholder="URL GitHub Pages untuk pairing iPhone" value="${esc(CLOUD.pagesUrl||(!hasLocalServer?location.href.split('#')[0]:''))}">${hasLocalServer?`<button class="s" onclick="makePairQr()">Buat QR Pairing iPhone</button>`:''}${pairUrl?`<button class="s" id="copyPairBtn" onclick="copyText('${esc(pairUrl)}','#copyPairBtn','Salin Link Pairing')">Salin Link Pairing</button>`:''}</div>
+    ${pairQrSvg?`<div class="qr-wrap" style="margin-top:12px"><div class="qr-box">${pairQrSvg}</div><div style="flex:1;min-width:200px"><p class="mut" style="font-size:13px;margin:0;line-height:1.55">Scan QR ini dengan <b>Kamera iPhone</b> untuk membuka PWA GitHub Pages dalam keadaan sudah terhubung ke Gist kamu. <br><span style="color:var(--warn)">Catatan: Link pairing berisi token Gist pribadimu, jangan dibagikan ke orang lain.</span></p></div></div>`:''}
+    </div>`;
+  }
+  let syncCard='';
+  if(netInfo&&netInfo.isLocal){
+    const urls=netInfo.urls&&netInfo.urls.length?netInfo.urls:[{iface:'local',ip:netInfo.mdnsUrl,url:netInfo.primaryUrl,qrSvg:netInfo.primaryQrSvg}];
+    if(selectedUrlIdx>=urls.length)selectedUrlIdx=0;
+    const cur=urls[selectedUrlIdx];
+    const sel=urls.length>1?`<select onchange="selectedUrlIdx=+this.value;render()" style="margin-bottom:8px">${urls.map((u,i)=>`<option value="${i}" ${i===selectedUrlIdx?'selected':''}>${esc(u.iface)} — ${esc(u.ip)}</option>`).join('')}</select>`:'';
+    const mobStatus=netInfo.mobileClients?`<span class="tag badge-ok">📱 ${netInfo.mobileClients} iPhone terhubung</span>`:`<span class="tag">Menunggu koneksi iPhone…</span>`;
+    syncCard=`<div class="card" id="qrCard"><h3 style="margin-top:0">📱 Sambung ke iPhone (Wi-Fi Lokal)</h3>
+    <div class="qr-wrap">
+      <div class="qr-box">${cur.qrSvg}</div>
+      <div style="flex:1;min-width:220px">
+        ${mobStatus}
+        ${sel}
+        <div class="url-box">${esc(cur.url)}</div>
+        <div class="row" style="margin-bottom:10px"><button class="s" id="copyUrlBtn" onclick="copyText('${esc(cur.url)}','#copyUrlBtn','Salin URL')">Salin URL</button><button class="s" onclick="fetchNetInfo()">↻ Refresh IP</button></div>
+        <ol class="mut" style="margin:0;padding-left:18px;font-size:13px;line-height:1.55">
+          <li>Pastikan iPhone dan Mac berada di <b>jaringan Wi-Fi yang sama</b>.</li>
+          <li>Buka <b>Kamera iPhone</b>, arahkan ke QR Code ini, lalu ketuk tautan Safari.</li>
+          <li>Opsional: di Safari ketuk <b>Share → Add to Home Screen</b> agar jadi ikon aplikasi.</li>
+        </ol>
+      </div>
+    </div></div>`;
+  }else if(hasLocalServer&&netInfo&&!netInfo.isLocal){
+    const isStandalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
+    syncCard=`<div class="card"><div class="row" style="justify-content:space-between">
+      <div><b>📱 Tersambung ke Mac via Wi-Fi</b><div class="mut" style="font-size:13px;margin-top:4px">Progres check-in, jawaban, dan materi otomatis tersinkron ke Mac.</div></div>
+      <button class="s" onclick="pullLocalState(true)">↻ Sinkronkan Sekarang</button>
+    </div>${isStandalone?'':'<p class="mut" style="font-size:12.5px;margin:10px 0 0">Tips iPhone: ketuk ikon <b>Share (kotak panah atas) → Add to Home Screen</b> agar tampil penuh seperti aplikasi.</p>'}</div>`;
+  }
+  return `<div class="card"><h2 style="margin-top:0">${done?'✅ Sudah check-in hari ini':'👋 Check-in harian'}</h2>
+  <div class="grid" style="margin-bottom:14px"><div class="stat"><b>🔥 ${streak()}</b><span>Streak hari ini</span></div><div class="stat"><b>${bestStreak()}</b><span>Streak terbaik</span></div><div class="stat"><b>${S.checkins.length}</b><span>Total check-in</span></div><div class="stat"><b>${Q.length}</b><span>Bank soal (${cats().length} kategori)</span></div></div>
+  <div class="row"><button class="p" onclick="checkin()" ${done?'disabled':''}>${done?'Check-in selesai':'Check-in sekarang'}</button>
+  <button class="s" onclick="go('daily')">${d&&d.done?'Lihat hasil 10 soal hari ini':'Kerjakan 10 soal hari ini'}</button>
+  <button class="s" onclick="go('learn')">📖 Bahan Belajar (${Object.keys(S.readMaterials).length}/${M.length})</button></div></div>
+  ${cloudCard}
+  ${syncCard}
+  <div class="card"><b>${now.toLocaleString('id-ID',{month:'long',year:'numeric'})}</b><div class="cal" style="margin-top:10px">${cal}</div></div>`}
+function startDaily(){
+  const t=today(),d=S.days[t];
+  if(!d||!Array.isArray(d.ids)||!d.ids.length||!d.ids.every(id=>Q[id])){
+    S.days[t]={ids:genDaily(t),ans:{},done:false};save();
+  }
+  const cur=S.days[t];
+  sess={mode:'daily',ids:cur.ids,ans:cur.ans,i:0,done:cur.done};
+  if(cur.done)sess.i=cur.ids.length;
+  else{sess.i=cur.ids.findIndex(i=>!cur.ans[i]);if(sess.i<0)sess.i=cur.ids.length;}
+}
+function startPractice(c,n){
+  let ids=Q.filter(q=>c==='*'||q.c===c).map(q=>q.id);
+  ids=shuffle(ids,Math.random).slice(0,n);
+  sess={mode:'practice',ids,ans:{},i:0,done:false};render();
+}
+function startPracticeCats(catList,n){
+  let ids=Q.filter(q=>catList.includes(q.c)).map(q=>q.id);
+  ids=shuffle(ids,Math.random).sort((a,b)=>(S.answered[a]?1:0)-(S.answered[b]?1:0)).slice(0,n);
+  ids=shuffle(ids,Math.random);
+  view='practice';
+  sess={mode:'practice',ids,ans:{},i:0,done:false};
+  render();
+}
+function practice(){
+  if(sess&&sess.mode==='practice')return quiz();
+  return `<div class="card"><h2 style="margin-top:0">Latihan per Kategori</h2><div class="row">
+  <select id="pc"><option value="*">Semua kategori (${Q.length})</option>${cats().map(c=>`<option value="${esc(c)}">${esc(c)} (${Q.filter(q=>q.c===c).length})</option>`).join('')}</select>
+  <select id="pn"><option>10</option><option>20</option><option>40</option></select>
+  <button class="p" onclick="startPractice($('#pc').value,+$('#pn').value)">Mulai</button></div>
+  <p class="mut" style="margin-bottom:0">Seluruh ${Q.length} soal dilengkapi kunci jawaban dan analisis langkah penyelesaian.</p></div>
+  <div class="card"><table><tr><th>Kategori</th><th>Jumlah Soal</th><th>Pernah Dikerjakan</th></tr>${cats().map(c=>{const l=Q.filter(q=>q.c===c);return `<tr><td>${esc(c)}</td><td>${l.length}</td><td>${l.filter(q=>S.answered[q.id]).length}</td></tr>`}).join('')}</table></div>`}
+function quiz(){
+  const ids=sess.ids;if(sess.i>=ids.length)return result();
+  const q=Q[ids[sess.i]],a=sess.ans[q.id],picked=a?a.pick:undefined,rev=a!==undefined;
+  let body;
+  if(q.img){
+    body=`<div class="opt-grid">${q.o.map((_,i)=>{let cl='opt-pill';if(rev){if(i===q.a)cl+=' ok';else if(i===picked)cl+=' bad'}
+      return `<button class="${cl}" ${rev?'disabled':''} onclick="pick(${q.id},${i})">${'ABCDE'[i]}</button>`}).join('')}</div>`;
+  }else{
+    body=q.o.map((o,i)=>{let cl='opt';if(rev){if(i===q.a)cl+=' ok';else if(i===picked)cl+=' bad'}
+      return `<button class="${cl}" ${rev?'disabled':''} onclick="pick(${q.id},${i})"><b>${'ABCDE'[i]}.</b> ${esc(o)}</button>`}).join('');
+  }
+  let fb='';
+  if(rev){
+    const keyTxt=q.img?`<b>${'ABCDE'[q.a]}</b>`:`<b>${'ABCDE'[q.a]}.</b> ${esc(q.o[q.a])}`;
+    if(a.revealed)fb=`<p class="fb" style="color:var(--warn)">👁️ Pembahasan dibuka — Kunci jawaban: ${keyTxt}</p>${expBox(q)}`;
+    else fb=`<p class="fb" style="color:${picked===q.a?'var(--ok)':'var(--bad)'}">${picked===q.a?'✅ Benar!':'❌ Salah — Kunci jawaban: '+keyTxt}</p>${expBox(q)}`;
+  }
+  const qBody=q.img?`<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" alt="Soal Matematika"></div>`:`<div class="q">${esc(q.s)}</div>`;
+  return `<div class="card"><div class="bar"><i style="width:${sess.i/ids.length*100}%"></i></div>
+  <span class="tag">${sess.i+1}/${ids.length}</span><span class="tag">${esc(q.c)}</span><span class="tag">${esc(q.src)}</span>${q.p?'<span class="tag">📖 Ada Bacaan</span>':''}${q.img?'<span class="tag">🖼️ Screenshot Soal</span>':''}
+  ${passageBox(q)}${qBody}${body}${fb}
+  <div class="row" style="margin-top:14px"><button class="p" ${rev?'':'disabled'} onclick="next()">${sess.i===ids.length-1?'Selesai':'Berikutnya'}</button>
+  ${rev?'':`<button class="s" onclick="reveal(${q.id})">Lihat Pembahasan</button><button class="s" onclick="skip()">Lewati</button>`}
+  ${sess.mode==='practice'?'<button class="s" onclick="sess=null;render()">Keluar</button>':''}</div></div>`}
+function sync(){if(sess.mode==='daily'){S.days[today()].ans=sess.ans;S.days[today()].done=sess.done}save()}
+function pick(id,i){const q=Q[id];sess.ans[id]={pick:i,ok:i===q.a};S.answered[id]=(S.answered[id]||0)+1;sync();render()}
+function reveal(id){sess.ans[id]={pick:null,ok:false,revealed:true};S.answered[id]=(S.answered[id]||0)+1;sync();render()}
+function skip(){const id=sess.ids[sess.i];if(!sess.ans[id])sess.ans[id]={pick:null,ok:false,skipped:true};sess.i++;if(sess.i>=sess.ids.length)finish();sync();render()}
+function next(){sess.i++;if(sess.i>=sess.ids.length)finish();sync();render()}
+function finish(){if(sess.done)return;sess.done=true;const ok=sess.ids.filter(i=>sess.ans[i]&&sess.ans[i].ok).length;
+ S.history.push({date:today(),mode:sess.mode,ok,total:sess.ids.length,ts:Date.now()});
+ if(sess.mode==='daily'&&!S.checkins.includes(today()))S.checkins.push(today())}
+function toggleAllExp(){
+  const els=[...document.querySelectorAll('details.rev')];
+  const anyClosed=els.some(e=>!e.open);
+  els.forEach(e=>e.open=anyClosed);
+}
+function result(){if(!sess.done){finish();sync()}
+  const ok=sess.ids.filter(i=>sess.ans[i]&&sess.ans[i].ok).length;
+  const cards=sess.ids.map((id,idx)=>{
+    const q=Q[id],a=sess.ans[id]||{};
+    const isOk=!!a.ok;
+    let body;
+    if(q.img){
+      body=`<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" alt="Soal"></div>
+      <p class="mut" style="margin:6px 0 0">Pilihanmu: <b>${a.pick!=null?'ABCDE'[a.pick]:'—'}</b> · Kunci: <b>${'ABCDE'[q.a]}</b></p>`;
+    }else{
+      const opts=q.o.map((o,i)=>{
+        let cl='opt-static';
+        if(i===q.a)cl+=' ok';
+        else if(a.pick===i)cl+=' bad';
+        const mark=i===q.a?' (Kunci)':(a.pick===i?' (Pilihanmu)':'');
+        return `<div class="${cl}"><b>${'ABCDE'[i]}.</b> ${esc(o)}${mark?'<span class="mut">'+mark+'</span>':''}</div>`;
+      }).join('');
+      body=`<div class="q" style="font-size:15px">${esc(q.s)}</div>${opts}`;
+    }
+    return `<details class="rev" ${isOk?'':'open'}><summary><span>${isOk?'✅':'❌'}</span><b>#${idx+1}</b><span class="tag">${esc(q.c)}</span><span class="mut" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.s)}</span></summary>
+    ${passageBox(q)}${body}${expBox(q)}</details>`;
+  }).join('');
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🎉 Selesai: ${ok}/${sess.ids.length} benar</h2><button class="s" onclick="toggleAllExp()">Buka/Tutup Semua Pembahasan</button></div>
+  <div class="row" style="margin-top:14px"><button class="s" onclick="go('home')">Beranda</button>${sess.mode==='practice'?'<button class="p" onclick="sess=null;render()">Latihan lagi</button>':''}</div></div>${cards}`}
+function filteredBank(){
+  const kw=bankState.q.trim().toLowerCase();
+  return Q.filter(q=>(bankState.c==='*'||q.c===bankState.c)&&(!kw||q.s.toLowerCase().includes(kw)||q.e.toLowerCase().includes(kw)||(q.p&&q.p.toLowerCase().includes(kw))||q.o.some(o=>o.toLowerCase().includes(kw))));
+}
+function renderBankList(){
+  const list=filteredBank(), per=20, pages=Math.max(1,Math.ceil(list.length/per));
+  if(bankState.page>=pages)bankState.page=pages-1;
+  const slice=list.slice(bankState.page*per,(bankState.page+1)*per);
+  const pager=`<div class="row" style="justify-content:space-between;margin:10px 0"><span class="mut">Menampilkan ${list.length?bankState.page*per+1:0}–${Math.min(list.length,(bankState.page+1)*per)} dari ${list.length} soal (Hal ${bankState.page+1}/${pages})</span>
+  <div class="row"><button class="s" ${bankState.page<=0?'disabled':''} onclick="bankState.page--;renderBankList()">◀ Sebelumnya</button><button class="s" ${bankState.page>=pages-1?'disabled':''} onclick="bankState.page++;renderBankList()">Berikutnya ▶</button></div></div>`;
+  const cards=slice.map(q=>{
+    const content=q.img
+      ? `<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" loading="lazy" alt="Soal"></div>`
+      : `<div class="q" style="font-size:15px">${esc(q.s)}</div>${q.o.map((o,i)=>`<div class="opt-static"><b>${'ABCDE'[i]}.</b> ${esc(o)}</div>`).join('')}`;
+    const keyLine=q.img?`<b>${'ABCDE'[q.a]}</b>`:`<b>${'ABCDE'[q.a]}.</b> ${esc(q.o[q.a])}`;
+    return `<div class="card">
+    <div><span class="tag">#${q.id+1}</span><span class="tag">${esc(q.c)}</span><span class="tag">${esc(q.src)}</span><span class="tag ${q.official?'badge-ok':'badge-ai'}">${q.official?'Kunci Resmi':'Analisis AI'}</span>${q.p?'<span class="tag">📖 Ada Bacaan</span>':''}${q.img?'<span class="tag">🖼️ Screenshot Soal</span>':''}</div>
+    ${passageBox(q)}${content}
+    <details class="bank-exp"><summary>Lihat Kunci &amp; Pembahasan</summary>
+    <p class="fb" style="color:var(--ok);margin:8px 0">Kunci Jawaban: ${keyLine}</p>${expBox(q)}</details>
+  </div>`;
+  }).join('')||'<div class="card mut">Tidak ada soal yang cocok dengan pencarian.</div>';
+  $('#bankList').innerHTML=pager+cards+(list.length>per?pager:'');
+}
+function bank(){
+  return `<div class="card"><h2 style="margin-top:0">Bank Soal &amp; Pembahasan</h2><div class="row">
+  <select id="bc" onchange="bankState.c=this.value;bankState.page=0;renderBankList()"><option value="*">Semua kategori (${Q.length})</option>${cats().map(c=>`<option value="${esc(c)}" ${bankState.c===c?'selected':''}>${esc(c)} (${Q.filter(q=>q.c===c).length})</option>`).join('')}</select>
+  <input type="search" id="bq" placeholder="Cari soal, opsi, atau pembahasan..." value="${esc(bankState.q)}" oninput="bankState.q=this.value;bankState.page=0;renderBankList()">
+  </div></div><div id="bankList"></div>`;
+}
+const learnGroups=()=>[...new Set(M.map(m=>m.group))];
+function toggleLearned(id){
+  if(S.readMaterials[id])delete S.readMaterials[id];
+  else S.readMaterials[id]=today();
+  save();render();
+}
+function filteredMaterials(){
+  const kw=learnState.q.trim().toLowerCase();
+  return M.filter(m=>(learnState.group==='*'||m.group===learnState.group)&&(!kw||m.title.toLowerCase().includes(kw)||m.summary.toLowerCase().includes(kw)||m.group.toLowerCase().includes(kw)||m.sections.some(s=>s.heading.toLowerCase().includes(kw)||s.points.some(p=>p.toLowerCase().includes(kw)))));
+}
+function renderLearnList(){
+  const list=filteredMaterials();
+  const learnedCount=Object.keys(S.readMaterials).filter(id=>M.some(m=>m.id===id)).length;
+  const chips=`<div class="chips"><button class="chip ${learnState.group==='*'?'on':''}" onclick="learnState.group='*';render()">Semua (${M.length})</button>${learnGroups().map(g=>`<button class="chip ${learnState.group===g?'on':''}" onclick="learnState.group='${esc(g)}';render()">${esc(g)} (${M.filter(m=>m.group===g).length})</button>`).join('')}</div>`;
+  if($('#learnChips'))$('#learnChips').innerHTML=chips;
+  const cards=list.map(m=>{
+    const isL=!!S.readMaterials[m.id];
+    const qCount=Q.filter(q=>m.cats.includes(q.c)).length;
+    return `<div class="mcard ${isL?'learned':''}" onclick="learnState.activeId='${esc(m.id)}';render()">
+      <div class="row" style="justify-content:space-between"><span class="tag" style="margin:0">${esc(m.group)}</span><span class="tag ${isL?'badge-ok':''}" style="margin:0">${isL?'✅ Dipelajari':'Belum dibaca'}</span></div>
+      <h3>${esc(m.title)}</h3>
+      <div class="mut" style="font-size:13.5px;line-height:1.5;flex:1">${esc(m.summary)}</div>
+      <div class="mut" style="font-size:12px">${m.sections.length} bagian · ${qCount} soal terkait</div>
+    </div>`;
+  }).join('');
+  $('#learnList').innerHTML=`<p class="mut" style="margin:0 0 12px">Progres belajar: <b>${learnedCount} / ${M.length}</b> materi dipelajari · Menampilkan ${list.length} modul</p><div class="mgrid">${cards||'<div class="card mut">Tidak ada materi yang cocok.</div>'}</div>`;
+}
+function learnReader(id){
+  const idx=M.findIndex(x=>x.id===id);
+  if(idx<0){learnState.activeId=null;return learn();}
+  const m=M[idx], isL=!!S.readMaterials[m.id];
+  const qCount=Q.filter(q=>m.cats.includes(q.c)).length;
+  const prev=idx>0?M[idx-1]:null, nextM=idx<M.length-1?M[idx+1]:null;
+  const secs=m.sections.map(sec=>{
+    const tbl=sec.table&&sec.table.length?`<table class="mtable"><thead><tr>${sec.table[0].map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${sec.table.slice(1).map(row=>`<tr>${row.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
+    const ex=sec.example?`<div class="exbox"><b>📝 Contoh &amp; Pembahasan:</b>\n${esc(sec.example)}</div>`:'';
+    return `<div class="sec"><h3>${esc(sec.heading)}</h3><ul class="pts">${sec.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${tbl}${ex}</div>`;
+  }).join('');
+  const tips=m.tips&&m.tips.length?`<div class="tipbox"><h4>⚡ Tips &amp; Trik Cepat</h4><ul class="pts" style="margin-bottom:0">${m.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'';
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <button class="s" onclick="learnState.activeId=null;render()">← Daftar Materi</button>
+      <div class="row">
+        <button class="s" onclick="toggleLearned('${esc(m.id)}')">${isL?'✅ Sudah Dipelajari':'Tandai Sudah Dipelajari'}</button>
+        <button class="p" onclick="startPracticeCats(${JSON.stringify(m.cats).replace(/"/g,'&quot;')},10)">🎯 Latihan Soal Materi Ini (10 Soal)</button>
+      </div>
+    </div>
+    <div><span class="tag">${esc(m.group)}</span><span class="tag">${esc(m.source)}</span><span class="tag">📚 ${qCount} soal tersedia (${m.cats.map(esc).join(', ')})</span></div>
+    <h2 style="margin:10px 0 8px">${esc(m.title)}</h2>
+    <p class="mut" style="margin:0 0 18px;line-height:1.55">${esc(m.summary)}</p>
+    ${secs}${tips}
+    <div class="row" style="justify-content:space-between;margin-top:18px">
+      <button class="s" ${prev?'':'disabled'} onclick="learnState.activeId='${prev?esc(prev.id):''}';render();$('#m').scrollTop=0">◀ ${prev?esc(prev.title.slice(0,32))+(prev.title.length>32?'…':''):'Awal'}</button>
+      <button class="s" ${nextM?'':'disabled'} onclick="learnState.activeId='${nextM?esc(nextM.id):''}';render();$('#m').scrollTop=0">${nextM?esc(nextM.title.slice(0,32))+(nextM.title.length>32?'…':''):'Akhir'} ▶</button>
+    </div>
+  </div>`;
+}
+function learn(){
+  if(learnState.activeId)return learnReader(learnState.activeId);
+  return `<div class="card"><h2 style="margin-top:0">Bahan Belajar SIMAK UI &amp; TPA</h2>
+  <div class="row"><input type="search" id="lq" placeholder="Cari topik, rumus, tenses, atau tips..." value="${esc(learnState.q)}" oninput="learnState.q=this.value;renderLearnList()"></div>
+  <div id="learnChips"></div></div><div id="learnList"></div>`;
+}
+function stats(){const h=S.history.slice().reverse();const tot=S.history.reduce((a,b)=>a+b.total,0),ok=S.history.reduce((a,b)=>a+b.ok,0);
+  return `<div class="card"><div class="grid"><div class="stat"><b>${S.history.length}</b><span>Sesi selesai</span></div><div class="stat"><b>${tot?Math.round(ok/tot*100):0}%</b><span>Akurasi total</span></div><div class="stat"><b>${Object.keys(S.answered).length}</b><span>Soal unik dikerjakan</span></div></div></div>
+  <div class="card"><table><tr><th>Tanggal</th><th>Mode</th><th>Skor</th></tr>${h.map(x=>`<tr><td>${x.date}</td><td>${x.mode==='daily'?'Harian':'Latihan'}</td><td>${x.ok}/${x.total}</td></tr>`).join('')||'<tr><td colspan=3 class="mut">Belum ada riwayat</td></tr>'}</table></div>
+  <div class="card"><button class="s" onclick="resetAll()">Reset progres</button></div>`}
+async function resetAll(){
+  if(!confirm('Hapus semua progres di Mac, iPhone, dan Cloud?'))return;
+  const now=Date.now();
+  S=normState({resetAt:now,updatedAt:now});
+  localStorage.setItem(KEY,JSON.stringify(S));
+  if(hasLocalServer){
+    try{await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sender:CLIENT_ID})});}catch(e){}
+  }
+  if(CLOUD.token){
+    try{await cloudSync({pushOnly:true});}catch(e){}
+  }
+  localStorage.removeItem(KEY);location.reload();
+}
+async function fetchNetInfo(){
+  if(!hasLocalServer)return;
+  try{
+    const r=await fetch('/api/info',{cache:'no-store'});
+    if(r.ok){netInfo=await r.json();render();}
+  }catch(e){}
+}
+function render(){nav();renderHdr();$('#m').innerHTML=view==='home'?home():view==='daily'?(sess&&sess.mode==='daily'?quiz():'' ):view==='learn'?learn():view==='practice'?practice():view==='bank'?bank():stats();if(view==='bank')renderBankList();if(view==='learn'&&!learnState.activeId)renderLearnList();}
+render();
+initSync();
+</script></body></html>
