@@ -697,7 +697,7 @@ function result(){if(!sess.done){finish();sync()}
   <div class="row" style="margin-top:14px"><button class="s" onclick="go('home')">Beranda</button>${sess.mode==='practice'?'<button class="p" onclick="sess=null;render()">Latihan lagi</button>':''}</div></div>${cards}`}
 function filteredBank(){
   const kw=bankState.q.trim().toLowerCase();
-  return Q.filter(q=>(bankState.c==='*'||q.c===bankState.c)&&(!bankState.reportedOnly||isReported(q))&&(!kw||q.code.toLowerCase().includes(kw)||q.s.toLowerCase().includes(kw)||q.e.toLowerCase().includes(kw)||(q.p&&q.p.toLowerCase().includes(kw))||q.o.some(o=>o.toLowerCase().includes(kw))));
+  return Q.filter(q=>(bankState.c==='*'||q.c===bankState.c)&&(!bankState.reportedOnly||isReported(q))&&(!kw||q.code.toLowerCase().includes(kw)||q.src.toLowerCase().includes(kw)||q.s.toLowerCase().includes(kw)||q.e.toLowerCase().includes(kw)||(q.p&&q.p.toLowerCase().includes(kw))||q.o.some(o=>o.toLowerCase().includes(kw))));
 }
 function renderBankList(){
   const list=filteredBank(), per=20, pages=Math.max(1,Math.ceil(list.length/per));
