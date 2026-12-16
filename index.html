@@ -95,12 +95,18 @@ details.bank-exp summary{cursor:pointer;color:#a5b4fc;font-size:14px;font-weight
 .rchip.on{background:#7f1d1d66;border-color:var(--bad);color:#fecaca}
 textarea.rnote{width:100%;background:var(--card2);color:var(--tx);border:1px solid #334155;border-radius:10px;padding:10px 12px;font-family:inherit;font-size:14px;min-height:84px;resize:vertical}
 .url-box{background:var(--card2);padding:8px 12px;border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all;margin:8px 0}
+.nav-badge{background:var(--bad);color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:99px;line-height:1.2}
+.subnav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.code-collector{background:#0b1222;border:1px solid #334155;border-radius:10px;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;line-height:1.65;color:#e2e8f0;word-break:break-word;user-select:all;margin:10px 0}
+.code-chip{background:#1e293b;border:1px solid #475569;color:#e2e8f0;padding:4px 9px;border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;cursor:pointer}
+.code-chip:hover{border-color:var(--ac);color:#c7d2fe}
 @media (max-width:720px){
   header{padding:calc(10px + env(safe-area-inset-top)) 14px 8px 14px}
   header h1{font-size:15px}
-  nav{position:fixed;left:0;right:0;bottom:0;background:#131c2e;border-top:1px solid var(--card2);padding:6px 4px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);gap:2px;z-index:50}
-  nav button{flex-direction:column;justify-content:center;padding:6px 2px;font-size:10.5px;min-height:46px;gap:2px;border-radius:8px}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#131c2e;border-top:1px solid var(--card2);padding:6px 4px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(7,1fr);gap:2px;z-index:50}
+  nav button{flex-direction:column;justify-content:center;padding:6px 1px;font-size:9.5px;min-height:46px;gap:2px;border-radius:8px;position:relative}
   nav button .ni{display:block;font-size:16px;line-height:1}
+  .nav-badge{position:absolute;top:3px;right:4px;font-size:9px;padding:1px 4px}
   main{padding:14px 14px calc(86px + env(safe-area-inset-bottom))}
   .card{padding:15px}
   .grid{grid-template-columns:repeat(2,1fr)}
@@ -419,16 +425,20 @@ function genDaily(day){
 function streak(){let n=0,d=new Date();if(!S.checkins.includes(ds(d)))d.setDate(d.getDate()-1);
  while(S.checkins.includes(ds(d))){n++;d.setDate(d.getDate()-1)}return n}
 function bestStreak(){const a=[...S.checkins].sort();let b=0,c=0,p=null;for(const x of a){c=p&&(new Date(x)-new Date(p))/864e5===1?c+1:1;b=Math.max(b,c);p=x}return b}
-let view='home',sess=null,bankState={c:'*',q:'',page:0,reportedOnly:false},learnState={group:'*',q:'',activeId:null},reportModal=null;
+let view='home',sess=null,bankState={c:'*',q:'',page:0,reportedOnly:false},reportState={reason:'*',c:'*',q:''},learnState={group:'*',q:'',activeId:null},reportModal=null;
 const tabs=[
   ['home','Beranda','🏠'],
   ['daily','Harian','🔥'],
   ['learn','Materi','📖'],
   ['practice','Latihan','✏️'],
   ['bank','Bank','🗂️'],
+  ['reports','Report','🚩'],
   ['stats','Stat','📊']
 ];
-function nav(){$('#nav').innerHTML=tabs.map(([k,l,ic])=>`<button class="${view===k?'on':''}" onclick="go('${k}')"><span class="ni">${ic}</span><span>${l}</span></button>`).join('')}
+function nav(){
+  const rc=activeReports().length;
+  $('#nav').innerHTML=tabs.map(([k,l,ic])=>`<button class="${view===k?'on':''}" onclick="go('${k}')"><span class="ni">${ic}</span><span>${l}</span>${k==='reports'&&rc?`<span class="nav-badge">${rc}</span>`:''}</button>`).join('');
+}
 function renderHdr(){
   let dot='📱 Mode Lokal';
   if(CLOUD.token){
@@ -724,7 +734,8 @@ function renderBankList(){
   renderMath($('#bankList'));
 }
 function bank(){
-  return `<div class="card"><h2 style="margin-top:0">Bank Soal &amp; Pembahasan</h2><div class="row">
+  return `<div class="subnav"><button class="chip on" onclick="go('bank')">📚 Semua Bank Soal (${Q.length})</button><button class="chip" onclick="go('reports')">🚩 Submenu Report &amp; Unique Code (${activeReports().length})</button></div>
+  <div class="card"><h2 style="margin-top:0">Bank Soal &amp; Pembahasan</h2><div class="row">
   <select id="bc" onchange="bankState.c=this.value;bankState.page=0;renderBankList()"><option value="*">Semua kategori (${Q.length})</option>${cats().map(c=>`<option value="${esc(c)}" ${bankState.c===c?'selected':''}>${esc(c)} (${Q.filter(q=>q.c===c).length})</option>`).join('')}</select>
   <input type="search" id="bq" placeholder="Cari kode soal (mis. TKA-0128), teks, atau pembahasan..." value="${esc(bankState.q)}" oninput="bankState.q=this.value;bankState.page=0;renderBankList()">
   <label class="mut" style="font-size:13.5px;display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" ${bankState.reportedOnly?'checked':''} onchange="bankState.reportedOnly=this.checked;bankState.page=0;renderBankList()"> Hanya yang di-report (${activeReports().length})</label>
@@ -793,19 +804,42 @@ function learn(){
   <div class="row"><input type="search" id="lq" placeholder="Cari topik, rumus, tenses, atau tips..." value="${esc(learnState.q)}" oninput="learnState.q=this.value;renderLearnList()"></div>
   <div id="learnChips"></div></div><div id="learnList"></div>`;
 }
-function copyReports(){
-  const rpts=activeReports();
+function filteredReports(){
+  const kw=reportState.q.trim().toLowerCase();
+  return activeReports().filter(r=>{
+    const q=Q[r.id]||Q.find(x=>x.code===r.code);
+    if(reportState.reason!=='*'&&r.reason!==reportState.reason)return false;
+    if(reportState.c!=='*'&&(!q||q.c!==reportState.c))return false;
+    if(!kw)return true;
+    return r.code.toLowerCase().includes(kw)||r.reason.toLowerCase().includes(kw)||(r.note&&r.note.toLowerCase().includes(kw))||(q&&(q.c.toLowerCase().includes(kw)||q.src.toLowerCase().includes(kw)||q.s.toLowerCase().includes(kw)));
+  });
+}
+function copyReportCodes(){
+  const rpts=filteredReports();
   if(!rpts.length)return;
+  copyText(rpts.map(r=>r.code).join(', '),'#copyCodesBtn','🔑 Salin Unique Code Saja');
+}
+function copySingleCode(code,btn){
+  const orig=btn.textContent;
+  navigator.clipboard?.writeText(code).then(()=>{
+    btn.textContent='✅';
+    setTimeout(()=>btn.textContent=orig,1200);
+  }).catch(()=>{});
+}
+function copyReports(){
+  const rpts=filteredReports();
+  if(!rpts.length)return;
+  const header=`Daftar Soal untuk Dibenahi/Diganti (${rpts.length} soal):\n`;
   const lines=rpts.map((r,i)=>{
     const q=Q[r.id]||Q.find(x=>x.code===r.code);
-    return `${i+1}. [${r.code}] (${q?q.c:'?'}) — ${r.reason}${r.note?' | Catatan: '+r.note:''}`;
+    return `${i+1}. [${r.code}] | ${q?q.c:'?'} | ${r.reason}${r.note?' | Catatan: '+r.note:''}`;
   }).join('\n');
-  copyText(lines,'#copyRptBtn','📋 Salin Daftar Report');
+  copyText(header+lines,'#copyRptBtn','📋 Salin Daftar Revisi (Kode + Alasan)');
 }
 function downloadReports(){
-  const rpts=activeReports().map(r=>{
+  const rpts=filteredReports().map(r=>{
     const q=Q[r.id]||Q.find(x=>x.code===r.code);
-    return {...r,category:q?q.c:'',source:q?q.src:'',stem:q?q.s:''};
+    return {code:r.code,id:r.id,category:q?q.c:'',source:q?q.src:'',reason:r.reason,note:r.note||'',answer:q?'ABCDE'[q.a]:'',stem:q?q.s:'',at:r.at||0};
   });
   const blob=new Blob([JSON.stringify(rpts,null,2)],{type:'application/json'});
   const a=document.createElement('a');
@@ -813,37 +847,110 @@ function downloadReports(){
   a.download='reported-questions.json';
   a.click();
 }
+function clearAllReports(){
+  const rpts=activeReports();
+  if(!rpts.length)return;
+  if(!confirm(`Tandai selesai & bersihkan semua ${rpts.length} soal yang dilaporkan di Mac, iPhone, dan Cloud?`))return;
+  const now=Date.now();
+  rpts.forEach(r=>{
+    S.reports[r.code]={code:r.code,id:r.id,deleted:true,at:now};
+  });
+  save();render();
+}
 function viewReportedInBank(code){
   bankState={c:'*',q:code,page:0,reportedOnly:false};
   go('bank');
+}
+function renderReportsList(){
+  const all=activeReports();
+  const rpts=filteredReports();
+  const rcMap={};
+  all.forEach(r=>{rcMap[r.reason]=(rcMap[r.reason]||0)+1;});
+  const chipReasons=REPORT_REASONS.filter(rs=>rcMap[rs]||reportState.reason===rs);
+  const chipsEl=$('#rptReasonChips');
+  if(chipsEl){
+    chipsEl.innerHTML=`<button type="button" class="chip ${reportState.reason==='*'?'on':''}" onclick="reportState.reason='*';renderReportsList()">Semua (${all.length})</button>`
+      +chipReasons.map(rs=>`<button type="button" class="chip ${reportState.reason===rs?'on':''}" onclick="reportState.reason='${esc(rs)}';renderReportsList()">${esc(rs)} (${rcMap[rs]||0})</button>`).join('');
+  }
+  const codesText=rpts.map(r=>r.code).join(', ');
+  const collectorCard=`<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h3 style="margin:0">🔑 Kumpulan Unique Code (${rpts.length} terkumpul)</h3>
+      ${all.length?`<span class="mut" style="font-size:12.5px">Total aktif: ${all.length}</span>`:''}
+    </div>
+    <p class="mut" style="font-size:13px;margin:0 0 8px">Salin daftar unique code di bawah untuk dibenahi atau diganti pada batch revisi berikutnya. Tersinkron otomatis ke Mac &amp; GitHub Gist.</p>
+    ${rpts.length
+      ?`<div class="code-collector">${esc(codesText)}</div>
+        <div class="row" style="gap:6px;margin-bottom:12px">${rpts.map(r=>`<button type="button" class="code-chip" title="Klik untuk salin ${esc(r.code)}" onclick="copySingleCode('${esc(r.code)}',this)">${esc(r.code)}</button>`).join('')}</div>
+        <div class="row">
+          <button type="button" class="p" id="copyCodesBtn" onclick="copyReportCodes()">🔑 Salin Unique Code Saja</button>
+          <button type="button" class="s" id="copyRptBtn" onclick="copyReports()">📋 Salin Daftar Revisi (Kode + Alasan)</button>
+          <button type="button" class="s" onclick="downloadReports()">📥 Unduh JSON</button>
+          ${all.length?`<button type="button" class="s" style="color:#fca5a5" onclick="clearAllReports()">🧹 Bersihkan Semua</button>`:''}
+        </div>`
+      :`<p class="mut" style="margin:6px 0 0">${all.length?'Tidak ada soal report yang cocok dengan filter saat ini.':'Belum ada soal yang di-report. Tekan tombol 🚩 Report pada soal mana saja untuk mengumpulkan unique code di sini.'}</p>`}
+  </div>`;
+  const detailCards=rpts.map(r=>{
+    const q=Q[r.id]||Q.find(x=>x.code===r.code);
+    const when=r.at?new Date(r.at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'—';
+    const content=q?(q.img?`<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" loading="lazy" alt="Soal"></div>`:`<div class="q" style="font-size:15px">${esc(q.s)}</div>`)+(q.img&&!q.petunjuk?'':q.o.map((o,i)=>`<div class="opt-static"><b>${'ABCDE'[i]}.</b> ${esc(o)}</div>`).join('')):'';
+    const keyLine=q?((q.img&&!q.petunjuk)?`<b>${'ABCDE'[q.a]}</b>`:`<b>${'ABCDE'[q.a]}.</b> ${esc(q.o[q.a])}`):'';
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <div class="row" style="gap:6px">
+          ${codeTag(q||{code:r.code})}
+          <button type="button" class="s" style="padding:3px 9px;font-size:12px" onclick="copySingleCode('${esc(r.code)}',this)">📋 Salin</button>
+          <span class="tag">${esc(q?q.c:'?')}</span>
+          ${q?`<span class="tag">${esc(q.src)}</span>`:''}
+          <span class="tag" style="color:#fca5a5">${esc(r.reason)}</span>
+        </div>
+        <span class="mut" style="font-size:12px">${esc(when)}</span>
+      </div>
+      ${r.note?`<div style="font-size:13.5px;color:#fde68a;margin:6px 0">Catatan: ${esc(r.note)}</div>`:''}
+      ${q?`<div class="mut" style="font-size:13px;margin:4px 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.s||(q.img?'[Screenshot Soal]':''))}</div>`:''}
+      <div class="row" style="margin-bottom:6px">
+        <button type="button" class="s" style="padding:6px 12px;font-size:13px" onclick="viewReportedInBank('${esc(r.code)}')">Lihat di Bank</button>
+        <button type="button" class="s" style="padding:6px 12px;font-size:13px" onclick="openReport('${esc(r.code)}',${r.id})">Edit</button>
+        <button type="button" class="s" style="padding:6px 12px;font-size:13px;color:#86efac" onclick="deleteReport('${esc(r.code)}')">✅ Selesai / Hapus</button>
+      </div>
+      ${q?`<details class="bank-exp"><summary>Pratinjau Soal &amp; Kunci Saat Ini</summary>${passageBox(q)}${content}<p class="fb" style="color:var(--ok);margin:8px 0">Kunci Saat Ini: ${keyLine}</p>${expBox(q)}</details>`:''}
+    </div>`;
+  }).join('');
+  const bodyEl=$('#rptBody');
+  if(bodyEl){
+    bodyEl.innerHTML=collectorCard+detailCards;
+    renderMath(bodyEl);
+  }
+}
+function reportsView(){
+  const all=activeReports();
+  const rptCats=[...new Set(all.map(r=>{const q=Q[r.id]||Q.find(x=>x.code===r.code);return q?q.c:null;}).filter(Boolean))];
+  if(reportState.c!=='*'&&!rptCats.includes(reportState.c))rptCats.push(reportState.c);
+  return `<div class="subnav"><button class="chip" onclick="go('bank')">📚 Semua Bank Soal (${Q.length})</button><button class="chip on" onclick="go('reports')">🚩 Submenu Report &amp; Unique Code (${all.length})</button></div>
+  <div class="card">
+    <h2 style="margin-top:0">🚩 Submenu Soal Dilaporkan</h2>
+    <div class="row">
+      <select id="rcat" onchange="reportState.c=this.value;renderReportsList()"><option value="*">Semua kategori (${all.length})</option>${rptCats.map(c=>`<option value="${esc(c)}" ${reportState.c===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+      <input type="search" id="rq" placeholder="Cari unique code, catatan, sumber, atau teks..." value="${esc(reportState.q)}" oninput="reportState.q=this.value;renderReportsList()">
+    </div>
+    <div class="chips" id="rptReasonChips"></div>
+  </div>
+  <div id="rptBody"></div>`;
 }
 function stats(){
   const h=S.history.slice().reverse();
   const tot=S.history.reduce((a,b)=>a+b.total,0),ok=S.history.reduce((a,b)=>a+b.ok,0);
   const rpts=activeReports();
-  const rptItems=rpts.map(r=>{
-    const q=Q[r.id]||Q.find(x=>x.code===r.code);
-    return `<div style="border-bottom:1px solid var(--card2);padding:10px 0">
-      <div class="row" style="justify-content:space-between;margin-bottom:4px">
-        <div>${codeTag(q||{code:r.code})}<span class="tag">${esc(q?q.c:'?')}</span><span class="tag" style="color:#fca5a5">${esc(r.reason)}</span></div>
-        <div class="row">
-          <button class="s" style="padding:4px 10px;font-size:12px" onclick="viewReportedInBank('${esc(r.code)}')">Lihat</button>
-          <button class="s" style="padding:4px 10px;font-size:12px" onclick="openReport('${esc(r.code)}',${r.id})">Edit</button>
-          <button class="s" style="padding:4px 10px;font-size:12px;color:#fca5a5" onclick="deleteReport('${esc(r.code)}')">Hapus</button>
-        </div>
-      </div>
-      ${r.note?`<div style="font-size:13px;color:#fde68a;margin-bottom:4px">Catatan: ${esc(r.note)}</div>`:''}
-      ${q?`<div class="mut" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.s)}</div>`:''}
-    </div>`;
-  }).join('')||'<p class="mut" style="margin:0">Belum ada soal yang dilaporkan.</p>';
-  return `<div class="card"><div class="grid"><div class="stat"><b>${S.history.length}</b><span>Sesi selesai</span></div><div class="stat"><b>${tot?Math.round(ok/tot*100):0}%</b><span>Akurasi total</span></div><div class="stat"><b>${Object.keys(S.answered).length}</b><span>Soal unik dikerjakan</span></div><div class="stat"><b>🚩 ${rpts.length}</b><span>Soal dilaporkan</span></div></div></div>
+  return `<div class="card"><div class="grid"><div class="stat"><b>${S.history.length}</b><span>Sesi selesai</span></div><div class="stat"><b>${tot?Math.round(ok/tot*100):0}%</b><span>Akurasi total</span></div><div class="stat"><b>${Object.keys(S.answered).length}</b><span>Soal unik dikerjakan</span></div><div class="stat" style="cursor:pointer" onclick="go('reports')"><b>🚩 ${rpts.length}</b><span>Soal dilaporkan →</span></div></div></div>
   <div class="card" id="rptListCard">
-    <div class="row" style="justify-content:space-between;margin-bottom:10px">
-      <h3 style="margin:0">🚩 Daftar Soal Dilaporkan (${rpts.length})</h3>
-      ${rpts.length?`<div class="row"><button class="s" id="copyRptBtn" onclick="copyReports()">📋 Salin Daftar Report</button><button class="s" onclick="downloadReports()">📥 Unduh JSON Report</button></div>`:''}
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h3 style="margin:0">🚩 Soal Dilaporkan (${rpts.length})</h3>
+      <div class="row">
+        ${rpts.length?`<button type="button" class="s" id="copyCodesBtn" onclick="copyText(activeReports().map(r=>r.code).join(', '),'#copyCodesBtn','🔑 Salin Unique Code')">🔑 Salin Unique Code</button>`:''}
+        <button type="button" class="p" onclick="go('reports')">Buka Submenu Report &amp; Kumpulan Kode →</button>
+      </div>
     </div>
-    <p class="mut" style="font-size:12.5px;margin-top:0">Daftar report otomatis tersinkron ke Mac &amp; GitHub Gist. Soal yang di-report ditunda dari set 10 soal harian sampai direvisi.</p>
-    ${rptItems}
+    <p class="mut" style="font-size:13px;margin:0">${rpts.length?`Terkumpul ${rpts.length} unique code (${esc(rpts.slice(0,6).map(r=>r.code).join(', '))}${rpts.length>6?', …':''}) siap disalin untuk dibenahi/diganti.`:'Belum ada soal yang dilaporkan. Gunakan tombol 🚩 Report di setiap soal untuk mengumpulkan kode soal bermasalah.'}</p>
   </div>
   <div class="card"><table><tr><th>Tanggal</th><th>Mode</th><th>Skor</th></tr>${h.map(x=>`<tr><td>${x.date}</td><td>${x.mode==='daily'?'Harian':'Latihan'}</td><td>${x.ok}/${x.total}</td></tr>`).join('')||'<tr><td colspan=3 class="mut">Belum ada riwayat</td></tr>'}</table></div>
   <div class="card"><button class="s" onclick="resetAll()">Reset progres</button></div>`}
@@ -877,7 +984,7 @@ function renderMath(el){
     });
   }catch(e){}
 }
-function render(){nav();renderHdr();$('#m').innerHTML=view==='home'?home():view==='daily'?(sess&&sess.mode==='daily'?quiz():'' ):view==='learn'?learn():view==='practice'?practice():view==='bank'?bank():stats();if(view==='bank')renderBankList();if(view==='learn'&&!learnState.activeId)renderLearnList();renderMath($('#m'));}
+function render(){nav();renderHdr();$('#m').innerHTML=view==='home'?home():view==='daily'?(sess&&sess.mode==='daily'?quiz():'' ):view==='learn'?learn():view==='practice'?practice():view==='bank'?bank():view==='reports'?reportsView():stats();if(view==='bank')renderBankList();if(view==='reports')renderReportsList();if(view==='learn'&&!learnState.activeId)renderLearnList();renderMath($('#m'));}
 render();
 initSync();
 </script></body></html>
