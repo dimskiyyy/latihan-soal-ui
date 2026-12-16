@@ -84,6 +84,16 @@ details.bank-exp summary{cursor:pointer;color:#a5b4fc;font-size:14px;font-weight
 .qr-box{background:#fff;padding:10px;border-radius:12px;width:184px;height:184px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .qr-box svg{width:100%;height:100%;display:block}
 .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:8px 0}
+.code-tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#e2e8f0;background:#334155;font-weight:600}
+.rpt-btn{background:transparent;color:var(--mut);border:1px solid #334155;padding:3px 10px;border-radius:99px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.rpt-btn:hover{border-color:var(--bad);color:#fca5a5}
+.rpt-btn.on{background:#7f1d1d66;color:#fca5a5;border-color:var(--bad)}
+.modal-bg{position:fixed;inset:0;background:#020617cc;display:flex;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal{background:var(--card);border:1px solid #334155;border-radius:16px;padding:20px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
+.rchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.rchip{background:var(--card2);color:var(--tx);border:1px solid transparent;padding:6px 11px;border-radius:99px;font-size:13px;cursor:pointer}
+.rchip.on{background:#7f1d1d66;border-color:var(--bad);color:#fecaca}
+textarea.rnote{width:100%;background:var(--card2);color:var(--tx);border:1px solid #334155;border-radius:10px;padding:10px 12px;font-family:inherit;font-size:14px;min-height:84px;resize:vertical}
 .url-box{background:var(--card2);padding:8px 12px;border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all;margin:8px 0}
 @media (max-width:720px){
   header{padding:calc(10px + env(safe-area-inset-top)) 14px 8px 14px}
@@ -95,12 +105,12 @@ details.bank-exp summary{cursor:pointer;color:#a5b4fc;font-size:14px;font-weight
   .card{padding:15px}
   .grid{grid-template-columns:repeat(2,1fr)}
   .mgrid{grid-template-columns:1fr}
-  select,input[type=search],input[type=password],input[type=url]{font-size:16px;min-height:44px}
+  select,input[type=search],input[type=password],input[type=url],textarea.rnote{font-size:16px;min-height:44px}
   button.p,button.s,.opt,.opt-pill{min-height:44px}
   .qr-wrap{flex-direction:column;align-items:flex-start}
 }
 </style></head><body>
-<header><h1>📚 Latihan Soal UI</h1><div class="hdr-right" id="hdrSync"></div><nav id="nav"></nav></header><main id="m"></main>
+<header><h1>📚 Latihan Soal UI</h1><div class="hdr-right" id="hdrSync"></div><nav id="nav"></nav></header><main id="m"></main><div id="modalRoot"></div>
 <script src="questions.js"></script>
 <script src="materials.js"></script>
 <script src="./katex/katex.min.js"></script>
@@ -118,6 +128,7 @@ function normState(s){
     answered:s.answered&&typeof s.answered==='object'&&!Array.isArray(s.answered)?s.answered:{},
     history:Array.isArray(s.history)?s.history:[],
     readMaterials:s.readMaterials&&typeof s.readMaterials==='object'&&!Array.isArray(s.readMaterials)?s.readMaterials:{},
+    reports:s.reports&&typeof s.reports==='object'&&!Array.isArray(s.reports)?s.reports:{},
     updatedAt:typeof s.updatedAt==='number'?s.updatedAt:0,
     resetAt:typeof s.resetAt==='number'?s.resetAt:0
   };
@@ -175,15 +186,22 @@ function mergeStates(a,b){
     const k=`${x.date}|${x.mode}|${x.ok}|${x.total}|${x.ts||''}`;
     if(!hMap.has(k))hMap.set(k,x);
   }
+  const reports={};
+  for(const c of new Set([...Object.keys(a.reports),...Object.keys(b.reports)])){
+    const ra=a.reports[c],rb=b.reports[c];
+    if(!ra)reports[c]=rb;
+    else if(!rb)reports[c]=ra;
+    else reports[c]=(rb.at||0)>(ra.at||0)?rb:ra;
+  }
   return {
-    checkins,days,answered,history:[...hMap.values()],readMaterials,
+    checkins,days,answered,history:[...hMap.values()],readMaterials,reports,
     updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0),
     resetAt:Math.max(a.resetAt||0,b.resetAt||0)
   };
 }
 function canonicalState(s){
   const n=normState(s);
-  return JSON.stringify({checkins:n.checkins,days:n.days,answered:n.answered,history:n.history,readMaterials:n.readMaterials,resetAt:n.resetAt});
+  return JSON.stringify({checkins:n.checkins,days:n.days,answered:n.answered,history:n.history,readMaterials:n.readMaterials,reports:n.reports,resetAt:n.resetAt});
 }
 function applyMergedState(next){
   S=normState(next);
@@ -387,10 +405,13 @@ function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h
  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
 function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const cats=()=>[...new Set(Q.map(q=>q.c))];
+const isReported=q=>!!(q&&S.reports&&S.reports[q.code]&&!S.reports[q.code].deleted);
+const activeReports=()=>Object.values(S.reports||{}).filter(r=>r&&!r.deleted).sort((a,b)=>(b.at||0)-(a.at||0));
 function genDaily(day){
   const r=rng('lsui'+day), by={};
+  const prio=id=>(isReported(Q[id])?2:S.answered[id]?1:0);
   cats().forEach(c=>by[c]=shuffle(Q.filter(q=>q.c===c).map(q=>q.id),r)
-     .sort((a,b)=>(S.answered[a]?1:0)-(S.answered[b]?1:0)));
+     .sort((a,b)=>prio(a)-prio(b)));
   let pool=shuffle(cats(),r),pick=[],i=0;
   while(pick.length<10){const c=pool[i%pool.length];i++;const id=by[c].shift();if(id!==undefined)pick.push(id);if(i>500)break}
   return shuffle(pick,r);
@@ -398,7 +419,7 @@ function genDaily(day){
 function streak(){let n=0,d=new Date();if(!S.checkins.includes(ds(d)))d.setDate(d.getDate()-1);
  while(S.checkins.includes(ds(d))){n++;d.setDate(d.getDate()-1)}return n}
 function bestStreak(){const a=[...S.checkins].sort();let b=0,c=0,p=null;for(const x of a){c=p&&(new Date(x)-new Date(p))/864e5===1?c+1:1;b=Math.max(b,c);p=x}return b}
-let view='home',sess=null,bankState={c:'*',q:'',page:0},learnState={group:'*',q:'',activeId:null};
+let view='home',sess=null,bankState={c:'*',q:'',page:0,reportedOnly:false},learnState={group:'*',q:'',activeId:null},reportModal=null;
 const tabs=[
   ['home','Beranda','🏠'],
   ['daily','Harian','🔥'],
@@ -468,6 +489,50 @@ function togglePassage(btn){
   const exp=box.classList.toggle('expanded');
   btn.textContent=exp?'Ringkas':'Perluas';
 }
+const REPORT_REASONS=['Soal rusak / terpotong','Kunci jawaban salah','Pembahasan tidak tepat','Opsi jawaban tidak lengkap / salah','Gambar / rumus tidak jelas','Lainnya'];
+const codeTag=q=>`<span class="tag code-tag">🔑 ${esc(q.code)}</span>`;
+const reportBtn=q=>`<button type="button" class="rpt-btn ${isReported(q)?'on':''}" onclick="event.stopPropagation();openReport('${esc(q.code)}',${q.id})">${isReported(q)?'🚩 Dilaporkan':'🚩 Report'}</button>`;
+function openReport(code,id){
+  const cur=S.reports&&S.reports[code]&&!S.reports[code].deleted?S.reports[code]:null;
+  reportModal={code,id,reason:cur?cur.reason:REPORT_REASONS[0],note:cur?cur.note||'':''};
+  renderModal();
+}
+function closeReport(){reportModal=null;renderModal();}
+function selectReason(r){if(!reportModal)return;reportModal.reason=r;renderModal();}
+function saveReport(){
+  if(!reportModal)return;
+  const note=($('#rNoteInput')?.value||'').trim();
+  S.reports[reportModal.code]={code:reportModal.code,id:reportModal.id,reason:reportModal.reason,note,at:Date.now()};
+  reportModal=null;save();renderModal();render();
+}
+function deleteReport(code){
+  const cur=S.reports&&S.reports[code];
+  const id=cur?cur.id:Q.findIndex(q=>q.code===code);
+  S.reports[code]={code,id,deleted:true,at:Date.now()};
+  reportModal=null;save();renderModal();render();
+}
+function renderModal(){
+  const root=$('#modalRoot');
+  if(!root)return;
+  if(!reportModal){root.innerHTML='';return;}
+  const q=Q[reportModal.id]||Q.find(x=>x.code===reportModal.code);
+  const existing=S.reports&&S.reports[reportModal.code]&&!S.reports[reportModal.code].deleted;
+  root.innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeReport()"><div class="modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h3 style="margin:0">🚩 Report Soal ${codeTag(q||{code:reportModal.code})}</h3>
+      <button type="button" class="s" style="padding:5px 10px" onclick="closeReport()">✕</button>
+    </div>
+    ${q?`<p class="mut" style="font-size:13px;margin:0 0 10px">${esc(q.c)} · ${esc(q.src)}</p>`:''}
+    <div style="font-size:13px;font-weight:600">Pilih alasan:</div>
+    <div class="rchips">${REPORT_REASONS.map(r=>`<button type="button" class="rchip ${reportModal.reason===r?'on':''}" onclick="selectReason('${esc(r)}')">${esc(r)}</button>`).join('')}</div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">Catatan tambahan (opsional):</div>
+    <textarea class="rnote" id="rNoteInput" placeholder="Mis. jawaban seharusnya C (40), atau soal terpotong di baris akhir..." oninput="if(reportModal)reportModal.note=this.value">${esc(reportModal.note)}</textarea>
+    <div class="row" style="justify-content:space-between;margin-top:14px">
+      ${existing?`<button type="button" class="s" style="color:#fca5a5" onclick="deleteReport('${esc(reportModal.code)}')">Hapus Report</button>`:'<span></span>'}
+      <div class="row"><button type="button" class="s" onclick="closeReport()">Batal</button><button type="button" class="p" onclick="saveReport()">Simpan Report</button></div>
+    </div>
+  </div></div>`;
+}
 function passageBox(q){
   if(!q.p)return '';
   return `<div class="passage"><div class="passage-head"><span>📖 Bacaan / Informasi Soal</span><button type="button" onclick="togglePassage(this)">Perluas</button></div><div class="passage-body">${esc(q.p)}</div></div>`;
@@ -530,7 +595,8 @@ function home(){
   <div class="grid" style="margin-bottom:14px"><div class="stat"><b>🔥 ${streak()}</b><span>Streak hari ini</span></div><div class="stat"><b>${bestStreak()}</b><span>Streak terbaik</span></div><div class="stat"><b>${S.checkins.length}</b><span>Total check-in</span></div><div class="stat"><b>${Q.length}</b><span>Bank soal (${cats().length} kategori)</span></div></div>
   <div class="row"><button class="p" onclick="checkin()" ${done?'disabled':''}>${done?'Check-in selesai':'Check-in sekarang'}</button>
   <button class="s" onclick="go('daily')">${d&&d.done?'Lihat hasil 10 soal hari ini':'Kerjakan 10 soal hari ini'}</button>
-  <button class="s" onclick="go('learn')">📖 Bahan Belajar (${Object.keys(S.readMaterials).length}/${M.length})</button></div></div>
+  <button class="s" onclick="go('learn')">📖 Bahan Belajar (${Object.keys(S.readMaterials).length}/${M.length})</button>
+  ${activeReports().length?`<button class="s" style="color:#fca5a5" onclick="go('stats');setTimeout(()=>{const el=$('#rptListCard');if(el)el.scrollIntoView({behavior:'smooth'});},40)">🚩 Soal Dilaporkan (${activeReports().length})</button>`:''}</div></div>
   ${cloudCard}
   ${syncCard}
   <div class="card"><b>${now.toLocaleString('id-ID',{month:'long',year:'numeric'})}</b><div class="cal" style="margin-top:10px">${cal}</div></div>`}
@@ -584,7 +650,10 @@ function quiz(){
   }
   const qBody=q.img?`<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" alt="Soal Matematika"></div>`:`<div class="q">${esc(q.s)}</div>`;
   return `<div class="card"><div class="bar"><i style="width:${sess.i/ids.length*100}%"></i></div>
-  <span class="tag">${sess.i+1}/${ids.length}</span><span class="tag">${esc(q.c)}</span><span class="tag">${esc(q.src)}</span>${q.p?'<span class="tag">📖 Ada Bacaan</span>':''}${q.img?'<span class="tag">🖼️ Screenshot Soal</span>':''}${q.petunjuk?`<span class="tag badge-ai">Petunjuk ${esc(q.petunjuk)}</span>`:''}
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+    <div>${codeTag(q)}<span class="tag">${sess.i+1}/${ids.length}</span><span class="tag">${esc(q.c)}</span><span class="tag">${esc(q.src)}</span>${q.p?'<span class="tag">📖 Ada Bacaan</span>':''}${q.img?'<span class="tag">🖼️ Screenshot Soal</span>':''}${q.petunjuk?`<span class="tag badge-ai">Petunjuk ${esc(q.petunjuk)}</span>`:''}</div>
+    ${reportBtn(q)}
+  </div>
   ${passageBox(q)}${qBody}${body}${fb}
   <div class="row" style="margin-top:14px"><button class="p" ${rev?'':'disabled'} onclick="next()">${sess.i===ids.length-1?'Selesai':'Berikutnya'}</button>
   ${rev?'':`<button class="s" onclick="reveal(${q.id})">Lihat Pembahasan</button><button class="s" onclick="skip()">Lewati</button>`}
@@ -621,14 +690,14 @@ function result(){if(!sess.done){finish();sync()}
       }).join('');
       body=(q.img?`<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" alt="Soal"></div>`:`<div class="q" style="font-size:15px">${esc(q.s)}</div>`)+opts;
     }
-    return `<details class="rev" ${isOk?'':'open'}><summary><span>${isOk?'✅':'❌'}</span><b>#${idx+1}</b><span class="tag">${esc(q.c)}</span><span class="mut" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.s)}</span></summary>
+    return `<details class="rev" ${isOk?'':'open'}><summary><span>${isOk?'✅':'❌'}</span><b>#${idx+1}</b>${codeTag(q)}<span class="tag">${esc(q.c)}</span><span class="mut" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.s)}</span>${reportBtn(q)}</summary>
     ${passageBox(q)}${body}${expBox(q)}</details>`;
   }).join('');
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🎉 Selesai: ${ok}/${sess.ids.length} benar</h2><button class="s" onclick="toggleAllExp()">Buka/Tutup Semua Pembahasan</button></div>
   <div class="row" style="margin-top:14px"><button class="s" onclick="go('home')">Beranda</button>${sess.mode==='practice'?'<button class="p" onclick="sess=null;render()">Latihan lagi</button>':''}</div></div>${cards}`}
 function filteredBank(){
   const kw=bankState.q.trim().toLowerCase();
-  return Q.filter(q=>(bankState.c==='*'||q.c===bankState.c)&&(!kw||q.s.toLowerCase().includes(kw)||q.e.toLowerCase().includes(kw)||(q.p&&q.p.toLowerCase().includes(kw))||q.o.some(o=>o.toLowerCase().includes(kw))));
+  return Q.filter(q=>(bankState.c==='*'||q.c===bankState.c)&&(!bankState.reportedOnly||isReported(q))&&(!kw||q.code.toLowerCase().includes(kw)||q.s.toLowerCase().includes(kw)||q.e.toLowerCase().includes(kw)||(q.p&&q.p.toLowerCase().includes(kw))||q.o.some(o=>o.toLowerCase().includes(kw))));
 }
 function renderBankList(){
   const list=filteredBank(), per=20, pages=Math.max(1,Math.ceil(list.length/per));
@@ -642,7 +711,10 @@ function renderBankList(){
       : (q.img?`<div class="qimg-wrap"><img class="qimg" src="${esc(q.img)}" loading="lazy" alt="Soal"></div>`:`<div class="q" style="font-size:15px">${esc(q.s)}</div>`)+q.o.map((o,i)=>`<div class="opt-static"><b>${'ABCDE'[i]}.</b> ${esc(o)}</div>`).join('');
     const keyLine=(q.img&&!q.petunjuk)?`<b>${'ABCDE'[q.a]}</b>`:`<b>${'ABCDE'[q.a]}.</b> ${esc(q.o[q.a])}`;
     return `<div class="card">
-    <div><span class="tag">#${q.id+1}</span><span class="tag">${esc(q.c)}</span><span class="tag">${esc(q.src)}</span><span class="tag ${q.official?'badge-ok':'badge-ai'}">${q.official?'Kunci Resmi':'Analisis AI'}</span>${q.p?'<span class="tag">📖 Ada Bacaan</span>':''}${q.img?'<span class="tag">🖼️ Screenshot Soal</span>':''}${q.petunjuk?`<span class="tag badge-ai">Petunjuk ${esc(q.petunjuk)}</span>`:''}</div>
+    <div class="row" style="justify-content:space-between;margin-bottom:4px">
+      <div>${codeTag(q)}<span class="tag">${esc(q.c)}</span><span class="tag">${esc(q.src)}</span><span class="tag ${q.official?'badge-ok':'badge-ai'}">${q.official?'Kunci Resmi':'Analisis AI'}</span>${q.p?'<span class="tag">📖 Ada Bacaan</span>':''}${q.img?'<span class="tag">🖼️ Screenshot Soal</span>':''}${q.petunjuk?`<span class="tag badge-ai">Petunjuk ${esc(q.petunjuk)}</span>`:''}</div>
+      ${reportBtn(q)}
+    </div>
     ${passageBox(q)}${content}
     <details class="bank-exp"><summary>Lihat Kunci &amp; Pembahasan</summary>
     <p class="fb" style="color:var(--ok);margin:8px 0">Kunci Jawaban: ${keyLine}</p>${expBox(q)}</details>
@@ -654,7 +726,8 @@ function renderBankList(){
 function bank(){
   return `<div class="card"><h2 style="margin-top:0">Bank Soal &amp; Pembahasan</h2><div class="row">
   <select id="bc" onchange="bankState.c=this.value;bankState.page=0;renderBankList()"><option value="*">Semua kategori (${Q.length})</option>${cats().map(c=>`<option value="${esc(c)}" ${bankState.c===c?'selected':''}>${esc(c)} (${Q.filter(q=>q.c===c).length})</option>`).join('')}</select>
-  <input type="search" id="bq" placeholder="Cari soal, opsi, atau pembahasan..." value="${esc(bankState.q)}" oninput="bankState.q=this.value;bankState.page=0;renderBankList()">
+  <input type="search" id="bq" placeholder="Cari kode soal (mis. TKA-0128), teks, atau pembahasan..." value="${esc(bankState.q)}" oninput="bankState.q=this.value;bankState.page=0;renderBankList()">
+  <label class="mut" style="font-size:13.5px;display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" ${bankState.reportedOnly?'checked':''} onchange="bankState.reportedOnly=this.checked;bankState.page=0;renderBankList()"> Hanya yang di-report (${activeReports().length})</label>
   </div></div><div id="bankList"></div>`;
 }
 const learnGroups=()=>[...new Set(M.map(m=>m.group))];
@@ -720,8 +793,58 @@ function learn(){
   <div class="row"><input type="search" id="lq" placeholder="Cari topik, rumus, tenses, atau tips..." value="${esc(learnState.q)}" oninput="learnState.q=this.value;renderLearnList()"></div>
   <div id="learnChips"></div></div><div id="learnList"></div>`;
 }
-function stats(){const h=S.history.slice().reverse();const tot=S.history.reduce((a,b)=>a+b.total,0),ok=S.history.reduce((a,b)=>a+b.ok,0);
-  return `<div class="card"><div class="grid"><div class="stat"><b>${S.history.length}</b><span>Sesi selesai</span></div><div class="stat"><b>${tot?Math.round(ok/tot*100):0}%</b><span>Akurasi total</span></div><div class="stat"><b>${Object.keys(S.answered).length}</b><span>Soal unik dikerjakan</span></div></div></div>
+function copyReports(){
+  const rpts=activeReports();
+  if(!rpts.length)return;
+  const lines=rpts.map((r,i)=>{
+    const q=Q[r.id]||Q.find(x=>x.code===r.code);
+    return `${i+1}. [${r.code}] (${q?q.c:'?'}) — ${r.reason}${r.note?' | Catatan: '+r.note:''}`;
+  }).join('\n');
+  copyText(lines,'#copyRptBtn','📋 Salin Daftar Report');
+}
+function downloadReports(){
+  const rpts=activeReports().map(r=>{
+    const q=Q[r.id]||Q.find(x=>x.code===r.code);
+    return {...r,category:q?q.c:'',source:q?q.src:'',stem:q?q.s:''};
+  });
+  const blob=new Blob([JSON.stringify(rpts,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='reported-questions.json';
+  a.click();
+}
+function viewReportedInBank(code){
+  bankState={c:'*',q:code,page:0,reportedOnly:false};
+  go('bank');
+}
+function stats(){
+  const h=S.history.slice().reverse();
+  const tot=S.history.reduce((a,b)=>a+b.total,0),ok=S.history.reduce((a,b)=>a+b.ok,0);
+  const rpts=activeReports();
+  const rptItems=rpts.map(r=>{
+    const q=Q[r.id]||Q.find(x=>x.code===r.code);
+    return `<div style="border-bottom:1px solid var(--card2);padding:10px 0">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px">
+        <div>${codeTag(q||{code:r.code})}<span class="tag">${esc(q?q.c:'?')}</span><span class="tag" style="color:#fca5a5">${esc(r.reason)}</span></div>
+        <div class="row">
+          <button class="s" style="padding:4px 10px;font-size:12px" onclick="viewReportedInBank('${esc(r.code)}')">Lihat</button>
+          <button class="s" style="padding:4px 10px;font-size:12px" onclick="openReport('${esc(r.code)}',${r.id})">Edit</button>
+          <button class="s" style="padding:4px 10px;font-size:12px;color:#fca5a5" onclick="deleteReport('${esc(r.code)}')">Hapus</button>
+        </div>
+      </div>
+      ${r.note?`<div style="font-size:13px;color:#fde68a;margin-bottom:4px">Catatan: ${esc(r.note)}</div>`:''}
+      ${q?`<div class="mut" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.s)}</div>`:''}
+    </div>`;
+  }).join('')||'<p class="mut" style="margin:0">Belum ada soal yang dilaporkan.</p>';
+  return `<div class="card"><div class="grid"><div class="stat"><b>${S.history.length}</b><span>Sesi selesai</span></div><div class="stat"><b>${tot?Math.round(ok/tot*100):0}%</b><span>Akurasi total</span></div><div class="stat"><b>${Object.keys(S.answered).length}</b><span>Soal unik dikerjakan</span></div><div class="stat"><b>🚩 ${rpts.length}</b><span>Soal dilaporkan</span></div></div></div>
+  <div class="card" id="rptListCard">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h3 style="margin:0">🚩 Daftar Soal Dilaporkan (${rpts.length})</h3>
+      ${rpts.length?`<div class="row"><button class="s" id="copyRptBtn" onclick="copyReports()">📋 Salin Daftar Report</button><button class="s" onclick="downloadReports()">📥 Unduh JSON Report</button></div>`:''}
+    </div>
+    <p class="mut" style="font-size:12.5px;margin-top:0">Daftar report otomatis tersinkron ke Mac &amp; GitHub Gist. Soal yang di-report ditunda dari set 10 soal harian sampai direvisi.</p>
+    ${rptItems}
+  </div>
   <div class="card"><table><tr><th>Tanggal</th><th>Mode</th><th>Skor</th></tr>${h.map(x=>`<tr><td>${x.date}</td><td>${x.mode==='daily'?'Harian':'Latihan'}</td><td>${x.ok}/${x.total}</td></tr>`).join('')||'<tr><td colspan=3 class="mut">Belum ada riwayat</td></tr>'}</table></div>
   <div class="card"><button class="s" onclick="resetAll()">Reset progres</button></div>`}
 async function resetAll(){
